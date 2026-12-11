@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConsistencyStory } from "@/features/wrapped/stories/ConsistencyStory";
 import { OverviewStory } from "@/features/wrapped/stories/OverviewStory";
@@ -40,6 +41,15 @@ export function WrappedShell({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.repeat
+      ) {
+        return;
+      }
       if (event.key === "ArrowRight" || event.key === " ") {
         event.preventDefault();
         goNext();
@@ -69,7 +79,7 @@ export function WrappedShell({
         className="pointer-events-none absolute bottom-[-10%] left-[-15%] h-64 w-64 rounded-full bg-magenta/25 blur-3xl"
       />
 
-      <div className="relative z-20 flex items-center gap-2 px-4 pt-4 sm:px-6">
+      <div className="relative z-20 flex items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         {Array.from({ length: STORY_COUNT }, (_, storyIndex) => (
           <div
             key={storyIndex}
@@ -82,6 +92,13 @@ export function WrappedShell({
             />
           </div>
         ))}
+        <Link
+          href="/"
+          aria-label="Close wrapped"
+          className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center text-lg leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+        >
+          ×
+        </Link>
       </div>
 
       {isExampleData ? (
@@ -104,19 +121,11 @@ export function WrappedShell({
           }
           const deltaX = event.clientX - start.x;
           const deltaY = event.clientY - start.y;
-          if (Math.abs(deltaX) < 48 && Math.abs(deltaY) < 48) {
+          if (Math.abs(deltaX) < 48 || Math.abs(deltaY) > Math.abs(deltaX)) {
             return;
           }
           didSwipe.current = true;
-          if (Math.abs(deltaX) >= Math.abs(deltaY)) {
-            if (deltaX < 0) {
-              goNext();
-            } else {
-              goPrev();
-            }
-            return;
-          }
-          if (deltaY < 0) {
+          if (deltaX < 0) {
             goNext();
           } else {
             goPrev();
@@ -130,7 +139,9 @@ export function WrappedShell({
           const target = event.target;
           if (
             target instanceof Element &&
-            target.closest("button, a, input, textarea, select")
+            target.closest(
+              "button, a, input, textarea, select, [data-story-interactive]",
+            )
           ) {
             return;
           }
@@ -145,7 +156,7 @@ export function WrappedShell({
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={index}
-            className="h-full"
+            className="h-full min-h-0"
             custom={direction}
             initial={
               reduceMotion ? false : { opacity: 0, x: direction * offset }

@@ -30,15 +30,16 @@ export function formatOptionalCount(value: number | undefined): string {
   return formatCount(value);
 }
 
-export function formatDistanceKm(meters: number): string {
-  return `${oneDecimal.format(meters / 1000)} km`;
+export function pluralize(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
+  return `${formatCount(count)} ${count === 1 ? singular : plural}`;
 }
 
-export function formatOptionalDistanceKm(meters: number | undefined): string {
-  if (meters === undefined) {
-    return "—";
-  }
-  return formatDistanceKm(meters);
+export function formatDistanceKm(meters: number): string {
+  return `${oneDecimal.format(meters / 1000)} km`;
 }
 
 export function formatMovingTime(seconds: number): string {
@@ -54,51 +55,25 @@ export function formatMovingTime(seconds: number): string {
   return `${formatCount(hours)} h ${formatCount(minutes)} min`;
 }
 
-export function formatOptionalMovingTime(seconds: number | undefined): string {
-  if (seconds === undefined) {
-    return "—";
-  }
-  return formatMovingTime(seconds);
-}
-
 export function formatElevationM(meters: number): string {
   return `${formatCount(meters)} m`;
 }
 
-export function formatOptionalElevationM(meters: number | undefined): string {
-  if (meters === undefined) {
-    return "—";
-  }
-  return formatElevationM(meters);
-}
-
 export function monthName(month: number): string {
-  const name = MONTH_NAMES[month - 1];
-  if (name === undefined) {
-    return "";
-  }
-  return name;
+  return MONTH_NAMES[month - 1] ?? "";
 }
 
 export function formatMonthYear(year: number, month: number): string {
   const name = monthName(month);
-  if (name === "") {
-    return String(year);
-  }
-  return `${name} ${year}`;
+  return name === "" ? String(year) : `${name} ${year}`;
 }
 
 export function formatDateKey(dateKey: string): string {
-  const parts = dateKey.split("-");
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-  if (
-    parts.length !== 3 ||
-    !Number.isFinite(year) ||
-    !Number.isFinite(month) ||
-    !Number.isFinite(day)
-  ) {
+  const [yearText, monthText, dayText] = dateKey.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
     return dateKey;
   }
   return new Intl.DateTimeFormat("en", {

@@ -8,12 +8,10 @@ import {
   formatMonthYear,
   formatMovingTime,
   formatOptionalCount,
-  formatOptionalDistanceKm,
-  formatOptionalElevationM,
-  formatOptionalMovingTime,
   formatSportLabel,
   formatWeekOf,
   monthName,
+  pluralize,
   weekdayShort,
 } from "./format";
 
@@ -27,20 +25,23 @@ describe("wrapped format helpers", () => {
 
   it("formats distance in kilometres", () => {
     expect(formatDistanceKm(1500)).toBe("1.5 km");
-    expect(formatOptionalDistanceKm(undefined)).toBe("—");
-    expect(formatOptionalDistanceKm(10000)).toBe("10.0 km");
+  });
+
+  it("pluralizes English labels", () => {
+    expect(pluralize(1, "activity", "activities")).toBe("1 activity");
+    expect(pluralize(2, "activity", "activities")).toBe("2 activities");
+    expect(pluralize(1, "day")).toBe("1 day");
+    expect(pluralize(0, "day")).toBe("0 days");
   });
 
   it("formats moving time", () => {
     expect(formatMovingTime(45)).toBe("1 min");
     expect(formatMovingTime(3600)).toBe("1 h");
     expect(formatMovingTime(5400)).toBe("1 h 30 min");
-    expect(formatOptionalMovingTime(undefined)).toBe("—");
   });
 
   it("formats elevation", () => {
     expect(formatElevationM(1234.2)).toBe("1,234 m");
-    expect(formatOptionalElevationM(undefined)).toBe("—");
   });
 
   it("formats dates and months in English", () => {

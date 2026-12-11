@@ -150,7 +150,7 @@ export default function ImportPage() {
           </div>
         ) : null}
 
-        <ExampleDataButton className="w-fit text-left text-sm text-muted underline decoration-line underline-offset-4 transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime" />
+        <ExampleDataButton />
       </main>
     </div>
   );

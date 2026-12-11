@@ -15,15 +15,17 @@ export function OverviewStory({ summary }: { summary: WrappedSummary }) {
   const totals = summary.totals;
 
   return (
-    <article className="flex h-full flex-col justify-end gap-6 px-5 pb-10 pt-4 sm:px-8">
+    <article className="flex h-full min-h-0 flex-col justify-end gap-3 overflow-hidden px-5 pb-6 pt-3 sm:gap-6 sm:px-8 sm:pb-10 sm:pt-4">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-lime">
         All-time overview
       </p>
-      <h2 className="text-[4.25rem] font-extrabold leading-[0.8] tracking-tight text-foreground sm:text-[6.5rem]">
+      <h2 className="text-6xl font-extrabold leading-[0.8] tracking-tight text-foreground sm:text-[6.5rem]">
         <AnimatedNumber value={totals.activityCount} format={formatCount} />
       </h2>
-      <p className="text-lg font-semibold text-muted sm:text-2xl">
-        activities across your whole history
+      <p className="text-base font-semibold text-muted sm:text-2xl">
+        {totals.activityCount === 1
+          ? "activity across your whole history"
+          : "activities across your whole history"}
       </p>
       <p className="text-sm text-muted">
         {formatCoveredPeriod(
@@ -31,7 +33,7 @@ export function OverviewStory({ summary }: { summary: WrappedSummary }) {
           totals.lastLocalDateKey,
         )}
       </p>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         <Metric
           label="Distance"
           value={
@@ -89,13 +91,6 @@ export function OverviewStory({ summary }: { summary: WrappedSummary }) {
             />
           }
         />
-        <Metric
-          label="Covered period"
-          value={formatCoveredPeriod(
-            totals.firstLocalDateKey,
-            totals.lastLocalDateKey,
-          )}
-        />
       </dl>
     </article>
   );
@@ -109,11 +104,11 @@ function Metric({
   value: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface/70 px-4 py-3">
+    <div className="rounded-2xl border border-line bg-surface/70 px-3 py-2 sm:px-4 sm:py-3">
       <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-muted">
         {label}
       </dt>
-      <dd className="mt-1 text-lg font-extrabold leading-tight text-foreground">
+      <dd className="mt-1 text-base font-extrabold leading-tight text-foreground sm:text-lg">
         {value}
       </dd>
     </div>
