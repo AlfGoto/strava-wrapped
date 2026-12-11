@@ -103,20 +103,19 @@ export default function ImportPage() {
 
   return (
     <div
-      className="relative flex h-dvh flex-col overflow-hidden bg-background sm:bg-[#0f0c18]"
+      className="relative flex min-h-dvh flex-col overflow-x-hidden bg-background sm:bg-[#0f0c18]"
       onDragOver={preventBrowserFileOpen}
       onDrop={preventBrowserFileOpen}
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-16 right-[-25%] h-72 w-72 rounded-full bg-magenta/30 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 left-[-20%] h-64 w-64 rounded-full bg-cyan/20 blur-3xl"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-16 right-[-25%] h-72 w-72 rounded-full bg-magenta/30 blur-3xl" />
+        <div className="absolute bottom-0 left-[-20%] h-64 w-64 rounded-full bg-cyan/20 blur-3xl" />
+      </div>
 
-      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col justify-start gap-3 overflow-hidden px-5 py-4 sm:justify-center sm:gap-8 sm:px-8 sm:py-12">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-start gap-3 px-5 py-4 sm:justify-center sm:gap-8 sm:px-8 sm:py-12">
         <div className="flex flex-col gap-2 sm:gap-3">
           <Link
             href="/"

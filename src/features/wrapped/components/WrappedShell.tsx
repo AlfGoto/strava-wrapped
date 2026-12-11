@@ -135,7 +135,6 @@ export function WrappedShell({
       <div className="relative z-10 flex min-h-0 flex-1 items-stretch justify-center gap-3 px-0 sm:items-center sm:gap-5 sm:px-4">
         <button
           type="button"
-          data-nav="side-prev"
           aria-label="Previous slide"
           disabled={atFirst}
           onClick={goPrev}
@@ -144,10 +143,7 @@ export function WrappedShell({
           ‹
         </button>
 
-        <div
-          data-story-card
-          className="relative flex h-full min-h-0 w-full max-w-[440px] flex-col overflow-hidden sm:h-[min(88dvh,820px)] sm:flex-none sm:rounded-[2rem] sm:border sm:border-line/80 sm:bg-background sm:shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
-        >
+        <div className="relative flex h-full min-h-0 w-full max-w-[440px] flex-col overflow-hidden sm:h-[min(88dvh,820px)] sm:flex-none sm:rounded-[2rem] sm:border sm:border-line/80 sm:bg-background sm:shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
           <div className="relative z-20 flex items-center gap-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           {Array.from({ length: storyCount }, (_, storyIndex) => (
@@ -173,7 +169,6 @@ export function WrappedShell({
         </div>
         <button
           type="button"
-          data-nav="header-prev"
           aria-label="Previous slide"
           disabled={atFirst}
           onClick={goPrev}
@@ -183,7 +178,6 @@ export function WrappedShell({
         </button>
         <button
           type="button"
-          data-nav="header-next"
           aria-label="Next slide"
           disabled={atLast}
           onClick={goNext}
@@ -270,7 +264,6 @@ export function WrappedShell({
 
         <button
           type="button"
-          data-nav="side-next"
           aria-label="Next slide"
           disabled={atLast}
           onClick={goNext}
