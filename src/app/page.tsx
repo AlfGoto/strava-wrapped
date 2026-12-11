@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
@@ -19,16 +21,27 @@ export default function Home() {
           Strava Wrapped
         </p>
         <h1 className="text-5xl font-extrabold leading-[0.95] tracking-tight text-foreground sm:text-7xl">
-          Your year,
+          Your all-time,
           <br />
           <span className="bg-linear-to-r from-strava via-coral to-magenta bg-clip-text text-transparent">
             in motion.
           </span>
         </h1>
         <p className="max-w-sm text-base leading-relaxed text-muted sm:text-lg">
-          Drop your Strava export. Get a loud, personal recap — not a
-          spreadsheet. Import lands next.
+          Habits. Records. The streets and territories you keep coming back
+          to. A loud, personal recap — not an analytics dashboard.
         </p>
+        <p className="max-w-sm text-sm leading-relaxed text-muted">
+          100% local. Your export never leaves this browser. No server
+          upload. No accounts. Nothing saved in localStorage, IndexedDB, or
+          cookies.
+        </p>
+        <Link
+          href="/import"
+          className="inline-flex min-h-12 w-fit items-center justify-center rounded-full bg-strava px-7 text-sm font-semibold text-foreground shadow-[0_0_40px_color-mix(in_srgb,var(--color-strava)_45%,transparent)] transition hover:bg-coral focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+        >
+          Import your export
+        </Link>
       </main>
     </div>
   );

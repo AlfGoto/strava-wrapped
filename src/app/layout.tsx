@@ -4,7 +4,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Strava Wrapped",
-  description: "Your year in motion — a personal recap from your Strava export.",
+  description:
+    "Your all-time recap from your Strava export — every activity, in motion.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
