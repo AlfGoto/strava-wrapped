@@ -8,6 +8,7 @@ import {
   formatDistanceKm,
   formatElevationM,
   formatMovingTime,
+  pluralize,
 } from "@/features/wrapped/format";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 
@@ -23,9 +24,8 @@ export function OverviewStory({ summary }: { summary: WrappedSummary }) {
         <AnimatedNumber value={totals.activityCount} format={formatCount} />
       </h2>
       <p className="text-base font-semibold text-muted sm:text-2xl">
-        {totals.activityCount === 1
-          ? "activity across your whole history"
-          : "activities across your whole history"}
+        {pluralize(totals.activityCount, "activity", "activities")} across your
+        whole history
       </p>
       <p className="text-sm text-muted">
         {formatCoveredPeriod(

@@ -59,6 +59,20 @@ export function formatElevationM(meters: number): string {
   return `${formatCount(meters)} m`;
 }
 
+export function formatSpeedKmh(metersPerSecond: number): string {
+  return `${oneDecimal.format(metersPerSecond * 3.6)} km/h`;
+}
+
+export function formatTimes(value: number): string {
+  return `${oneDecimal.format(value)}×`;
+}
+
+export function formatClockHour(hour: number): string {
+  const period = hour < 12 ? "AM" : "PM";
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${hour12} ${period}`;
+}
+
 export function monthName(month: number): string {
   return MONTH_NAMES[month - 1] ?? "";
 }

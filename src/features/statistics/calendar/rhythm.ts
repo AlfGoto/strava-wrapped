@@ -35,6 +35,7 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
         { season: "summer", activityCount: 0 },
         { season: "fall", activityCount: 0 },
       ],
+      favoriteSeason: undefined,
     };
   }
 
@@ -192,6 +193,11 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
     { season: "fall", activityCount: seasonCounts.fall },
   ];
 
+  const favoriteSeason = maxBy(
+    seasonalDistribution,
+    (candidate, current) => candidate.activityCount > current.activityCount,
+  );
+
   return {
     mostActiveMonth,
     monthlyDistribution,
@@ -203,5 +209,6 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
     longestStreakDays,
     mostActiveWeek,
     seasonalDistribution,
+    favoriteSeason,
   };
 }

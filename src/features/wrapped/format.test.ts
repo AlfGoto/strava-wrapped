@@ -3,10 +3,13 @@ import {
   formatCount,
   formatCoveredPeriod,
   formatDateKey,
+  formatClockHour,
   formatDistanceKm,
   formatElevationM,
   formatMonthYear,
   formatMovingTime,
+  formatSpeedKmh,
+  formatTimes,
   formatOptionalCount,
   formatSportLabel,
   formatWeekOf,
@@ -42,6 +45,15 @@ describe("wrapped format helpers", () => {
 
   it("formats elevation", () => {
     expect(formatElevationM(1234.2)).toBe("1,234 m");
+  });
+
+  it("formats speed, peak equivalents, and clock hours", () => {
+    expect(formatSpeedKmh(5)).toBe("18.0 km/h");
+    expect(formatTimes(2.5)).toBe("2.5×");
+    expect(formatClockHour(0)).toBe("12 AM");
+    expect(formatClockHour(7)).toBe("7 AM");
+    expect(formatClockHour(12)).toBe("12 PM");
+    expect(formatClockHour(18)).toBe("6 PM");
   });
 
   it("formats dates and months in English", () => {
