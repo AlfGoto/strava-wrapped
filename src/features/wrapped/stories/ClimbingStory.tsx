@@ -10,13 +10,13 @@ export function ClimbingStory({ summary }: { summary: WrappedSummary }) {
   );
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-5 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-lime">
         Climbing legacy
       </p>
       <div>
         <p className="text-sm font-semibold text-muted">All-time elevation</p>
-        <h2 className="mt-1 text-5xl font-extrabold leading-none tracking-tight text-foreground sm:text-7xl">
+        <h2 className="mt-1 text-5xl font-extrabold leading-none tracking-tight text-foreground">
           {total === undefined ? "—" : formatElevationM(total)}
         </h2>
       </div>

@@ -16,14 +16,14 @@ export function OverviewStory({ summary }: { summary: WrappedSummary }) {
   const totals = summary.totals;
 
   return (
-    <article className="flex h-full min-h-0 flex-col justify-end gap-3 overflow-hidden px-5 pb-6 pt-3 sm:gap-6 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col justify-end gap-3 overflow-hidden px-5 pb-6 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-lime">
         All-time overview
       </p>
-      <h2 className="text-6xl font-extrabold leading-[0.8] tracking-tight text-foreground sm:text-[6.5rem]">
+      <h2 className="text-6xl font-extrabold leading-[0.8] tracking-tight text-foreground">
         <AnimatedNumber value={totals.activityCount} format={formatCount} />
       </h2>
-      <p className="text-base font-semibold text-muted sm:text-2xl">
+      <p className="text-base font-semibold text-muted">
         {pluralize(totals.activityCount, "activity", "activities")} across your
         whole history
       </p>

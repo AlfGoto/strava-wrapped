@@ -63,7 +63,7 @@ export function RecapStory({
   }
 
   return (
-    <article className="flex h-full min-h-0 flex-col justify-center gap-4 overflow-hidden px-5 pb-5 pt-3 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col justify-center gap-4 overflow-hidden px-5 pb-5 pt-3">
       <div
         ref={cardRef}
         data-recap-card

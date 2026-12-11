@@ -13,7 +13,7 @@ export function FavoriteSportStory({ summary }: { summary: WrappedSummary }) {
   const favorite = summary.sports[0];
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-5 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-strava">
         Favorite sport
       </p>
@@ -62,7 +62,7 @@ export function FavoriteSportStory({ summary }: { summary: WrappedSummary }) {
 function FavoriteHero({ sport }: { sport: SportBreakdown }) {
   return (
     <div>
-      <h2 className="text-[2.6rem] font-extrabold leading-[0.85] tracking-tight text-foreground sm:text-7xl">
+      <h2 className="text-[2.6rem] font-extrabold leading-[0.85] tracking-tight text-foreground">
         {formatSportLabel(sport.sportType)}
       </h2>
       <dl className="mt-3 grid grid-cols-3 gap-2">

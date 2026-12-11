@@ -103,39 +103,38 @@ export default function ImportPage() {
 
   return (
     <div
-      className="relative flex min-h-full flex-1 flex-col overflow-hidden"
+      className="relative flex min-h-dvh flex-col overflow-x-hidden bg-background sm:bg-[#0f0c18]"
       onDragOver={preventBrowserFileOpen}
       onDrop={preventBrowserFileOpen}
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-16 right-[-25%] h-72 w-72 rounded-full bg-magenta/30 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 left-[-20%] h-64 w-64 rounded-full bg-cyan/20 blur-3xl"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-16 right-[-25%] h-72 w-72 rounded-full bg-magenta/30 blur-3xl" />
+        <div className="absolute bottom-0 left-[-20%] h-64 w-64 rounded-full bg-cyan/20 blur-3xl" />
+      </div>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-5 py-10 sm:px-6 sm:py-16">
-        <div className="flex flex-col gap-3">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-start gap-3 px-5 py-4 sm:justify-center sm:gap-8 sm:px-8 sm:py-12">
+        <div className="flex flex-col gap-2 sm:gap-3">
           <Link
             href="/"
             className="w-fit text-xs font-semibold uppercase tracking-[0.28em] text-lime focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
           >
             Strava Wrapped
           </Link>
-          <h1 className="text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
+          <h1 className="text-3xl font-extrabold leading-[0.95] tracking-tight sm:text-5xl">
             Drop the{" "}
             <span className="bg-linear-to-r from-strava via-coral to-magenta bg-clip-text text-transparent">
               zip.
             </span>
           </h1>
-          <p className="text-base leading-relaxed text-muted">
+          <p className="text-sm leading-relaxed text-muted sm:text-base">
             One archive. Your whole Strava history. Analysis stays in this tab.
           </p>
         </div>
 
-        <ol className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/80 p-5 text-sm leading-relaxed text-muted">
+        <ol className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface/80 p-4 text-sm leading-relaxed text-muted sm:gap-3 sm:p-5">
           <li>
             <span className="font-semibold text-foreground">1. </span>
             On the <span className="text-foreground">strava.com</span> website
@@ -154,7 +153,7 @@ export default function ImportPage() {
           </li>
         </ol>
 
-        <p className="rounded-2xl border border-lime/40 bg-surface/80 p-5 text-sm leading-relaxed text-muted">
+        <p className="rounded-2xl border border-lime/40 bg-surface/80 p-4 text-sm leading-relaxed text-muted sm:p-5">
           <span className="font-semibold text-lime">Private by default. </span>
           Processed in your browser. No server. No upload. Nothing is stored
           in localStorage, IndexedDB, or cookies.
@@ -166,7 +165,7 @@ export default function ImportPage() {
           onDragOver={(event) => {
             event.preventDefault();
           }}
-          className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/60 px-5 py-8 text-center transition hover:border-strava focus-within:border-lime"
+          className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/60 px-5 py-6 text-center transition hover:border-strava focus-within:border-lime sm:min-h-44 sm:py-8"
         >
           <input
             id="strava-export"
