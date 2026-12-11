@@ -1,3 +1,4 @@
+import type { GeographySummary } from "@/features/geography";
 import type { SportType } from "@/lib/schemas/activity";
 
 export type AllTimeTotals = {
@@ -156,4 +157,5 @@ export type WrappedSummary = {
   records: PersonalRecords;
   comparisons: ElevationComparisons;
   insights: AthleteInsight[];
+  geography?: GeographySummary;
 };

@@ -1,3 +1,4 @@
+import { trackLengthMeters } from "@/features/geography/geo";
 import type { NormalizedActivity, SportType } from "@/lib/schemas/activity";
 
 function pad2(value: number): string {
@@ -111,7 +112,132 @@ function buildExampleActivities(): NormalizedActivity[] {
     );
   }
 
+  const vincennes = densify([
+    { lat: 48.8302, lon: 2.4378 },
+    { lat: 48.8344, lon: 2.4486 },
+    { lat: 48.8396, lon: 2.4512 },
+    { lat: 48.8432, lon: 2.4424 },
+    { lat: 48.84, lon: 2.4326 },
+    { lat: 48.8348, lon: 2.4292 },
+    { lat: 48.8302, lon: 2.4378 },
+  ]);
+  const seine = densify([
+    { lat: 48.8462, lon: 2.3694 },
+    { lat: 48.8522, lon: 2.3568 },
+    { lat: 48.8584, lon: 2.3462 },
+    { lat: 48.8622, lon: 2.3348 },
+    { lat: 48.8566, lon: 2.3412 },
+    { lat: 48.8494, lon: 2.3588 },
+    { lat: 48.8462, lon: 2.3694 },
+  ]);
+  const chamonix = densify([
+    { lat: 45.9232, lon: 6.8694 },
+    { lat: 45.9164, lon: 6.8822 },
+    { lat: 45.9088, lon: 6.8964 },
+    { lat: 45.9016, lon: 6.9108 },
+  ]);
+  const barcelona = densify([
+    { lat: 41.3784, lon: 2.1924 },
+    { lat: 41.3848, lon: 2.1972 },
+    { lat: 41.3912, lon: 2.1946 },
+    { lat: 41.3964, lon: 2.1858 },
+  ]);
+
+  for (let index = 0; index < 8; index += 1) {
+    pushTracked(
+      activities,
+      "running",
+      isoUtc(2024, 5, 4 + index, 7),
+      45,
+      nudge(vincennes, index),
+    );
+  }
+  for (let index = 0; index < 3; index += 1) {
+    pushTracked(
+      activities,
+      "running",
+      isoUtc(2024, 6, 8 + index * 2, 18),
+      30,
+      nudge(seine, index),
+    );
+  }
+  for (let index = 0; index < 3; index += 1) {
+    pushTracked(
+      activities,
+      "hiking",
+      isoUtc(2024, 7, 6 + index * 7, 8),
+      940,
+      nudge(chamonix, index),
+    );
+  }
+  for (let index = 0; index < 2; index += 1) {
+    pushTracked(
+      activities,
+      "running",
+      isoUtc(2024, 9, 3 + index * 4, 9),
+      25,
+      nudge(barcelona, index),
+    );
+  }
+
   return activities;
+}
+
+function densify(
+  points: { lat: number; lon: number }[],
+): { lat: number; lon: number }[] {
+  const result: { lat: number; lon: number }[] = [];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    if (start === undefined || end === undefined) {
+      continue;
+    }
+    for (let step = 0; step < 4; step += 1) {
+      const t = step / 4;
+      result.push({
+        lat: start.lat + (end.lat - start.lat) * t,
+        lon: start.lon + (end.lon - start.lon) * t,
+      });
+    }
+  }
+  const last = points[points.length - 1];
+  if (last !== undefined) {
+    result.push(last);
+  }
+  return result;
+}
+
+function nudge(
+  points: { lat: number; lon: number }[],
+  index: number,
+): { lat: number; lon: number }[] {
+  const latShift = index * 0.00008;
+  const lonShift = index * 0.00005;
+  return points.map((point) => ({
+    lat: point.lat + latShift,
+    lon: point.lon + lonShift,
+  }));
+}
+
+function pushTracked(
+  activities: NormalizedActivity[],
+  sportType: SportType,
+  startDate: string,
+  elevationGainMeters: number,
+  track: { lat: number; lon: number }[],
+): void {
+  const distanceMeters = Math.round(trackLengthMeters(track));
+  activities.push({
+    id: `example-${activities.length + 1}`,
+    name: `Example ${sportType}`,
+    sportType,
+    startDate,
+    distanceMeters,
+    movingTimeSeconds: Math.max(1, Math.round(distanceMeters / 3)),
+    elevationGainMeters,
+    gpsTrack: track,
+  });
 }
 
 export const EXAMPLE_ACTIVITIES = buildExampleActivities();

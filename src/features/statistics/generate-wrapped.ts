@@ -1,3 +1,4 @@
+import { computeGeographySummary } from "@/features/geography";
 import {
   normalizedActivitySchema,
   type NormalizedActivity,
@@ -91,5 +92,18 @@ export function generateWrapped(input: {
     comparisons,
   });
 
-  return { totals, sports, calendar, yearly, records, comparisons, insights };
+  const geography = computeGeographySummary(unique);
+  if (geography === undefined) {
+    return { totals, sports, calendar, yearly, records, comparisons, insights };
+  }
+  return {
+    totals,
+    sports,
+    calendar,
+    yearly,
+    records,
+    comparisons,
+    insights,
+    geography,
+  };
 }
