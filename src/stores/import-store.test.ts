@@ -51,6 +51,37 @@ describe("import-store", () => {
     }
   });
 
+  it("beginProcessing and reportProgress move through processing, then fail", () => {
+    const file = new File(["export"], "strava.zip", {
+      type: "application/zip",
+    });
+    useImportStore.getState().beginProcessing();
+    expect(useImportStore.getState().status).toBe("idle");
+
+    useImportStore.getState().selectFile(file);
+    useImportStore.getState().beginProcessing();
+    useImportStore.getState().reportProgress({
+      phase: "parsing_gps",
+      percent: 42.2,
+      message: "Reading GPS tracks (1/2)",
+    });
+    const processing = useImportStore.getState();
+    expect(processing.status).toBe("processing");
+    if (processing.status === "processing") {
+      expect(processing.phase).toBe("parsing_gps");
+      expect(processing.percent).toBe(42);
+      expect(processing.message).toBe("Reading GPS tracks (1/2)");
+    }
+
+    useImportStore.getState().fail("This zip could not be opened.");
+    const failed = useImportStore.getState();
+    expect(failed.status).toBe("error");
+    expect("file" in failed).toBe(false);
+    if (failed.status === "error") {
+      expect(failed.message).toBe("This zip could not be opened.");
+    }
+  });
+
   it("reset returns to idle", () => {
     const file = new File(["export"], "strava.zip", {
       type: "application/zip",

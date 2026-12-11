@@ -1,27 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import type { ChangeEvent, DragEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, type ChangeEvent, type DragEvent } from "react";
+import { runImportWorker } from "@/features/importer/run-import-worker";
 import { ExampleDataButton } from "@/features/wrapped/components/ExampleDataButton";
 import { formatFileSize } from "@/lib/utils/format-file-size";
 import { useImportStore } from "@/stores/import-store";
+import { useWrappedStore } from "@/stores/wrapped-store";
 
 export default function ImportPage() {
+  const router = useRouter();
   const status = useImportStore((state) => state.status);
   const file = useImportStore((state) =>
     state.status === "selected" ? state.file : undefined,
   );
   const message = useImportStore((state) =>
-    state.status === "error" ? state.message : undefined,
+    state.status === "error" || state.status === "processing" ? state.message : undefined,
+  );
+  const percent = useImportStore((state) =>
+    state.status === "processing" ? state.percent : 0,
   );
   const selectFile = useImportStore((state) => state.selectFile);
   const reset = useImportStore((state) => state.reset);
+  const beginProcessing = useImportStore((state) => state.beginProcessing);
+  const reportProgress = useImportStore((state) => state.reportProgress);
+  const fail = useImportStore((state) => state.fail);
+  const cancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cancelRef.current?.();
+      cancelRef.current = null;
+      reset();
+    };
+  }, [reset]);
+
+  const stopRun = () => {
+    cancelRef.current?.();
+    cancelRef.current = null;
+  };
+
+  const selectArchive = (next: File) => {
+    stopRun();
+    selectFile(next);
+  };
 
   const onFileInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.currentTarget.files?.item(0);
     event.currentTarget.value = "";
     if (next) {
-      selectFile(next);
+      selectArchive(next);
     }
   };
 
@@ -29,12 +58,48 @@ export default function ImportPage() {
     event.preventDefault();
     const next = event.dataTransfer.files.item(0);
     if (next) {
-      selectFile(next);
+      selectArchive(next);
     }
   };
 
   const preventBrowserFileOpen = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
+  };
+
+  const onGenerate = () => {
+    const state = useImportStore.getState();
+    if (state.status !== "selected") {
+      return;
+    }
+    void state.file.arrayBuffer().then(
+      (bytes) => {
+        const current = useImportStore.getState();
+        if (current.status !== "selected" || current.file !== state.file) {
+          return;
+        }
+        beginProcessing();
+        cancelRef.current = runImportWorker(bytes, {
+          onProgress: reportProgress,
+          onDone: (result) => {
+            cancelRef.current = null;
+            useWrappedStore.getState().setSummary(result.summary);
+            reset();
+            router.push("/wrapped");
+          },
+          onError: (errorMessage) => {
+            cancelRef.current = null;
+            fail(errorMessage);
+          },
+        }).cancel;
+      },
+      () => {
+        const current = useImportStore.getState();
+        if (current.status !== "selected" || current.file !== state.file) {
+          return;
+        }
+        fail("This zip could not be read.");
+      },
+    );
   };
 
   return (
@@ -123,11 +188,28 @@ export default function ImportPage() {
           ) : null}
           {file ? (
             <>
-              <p className="text-lg font-semibold text-foreground">
-                {file.name}
-              </p>
+              <p className="text-lg font-semibold text-foreground">{file.name}</p>
               <p className="text-sm text-muted">{formatFileSize(file.size)}</p>
               <p className="text-sm text-muted">Tap to choose another file.</p>
+            </>
+          ) : null}
+          {status === "processing" ? (
+            <>
+              <p className="text-lg font-semibold text-foreground">{message}</p>
+              <div
+                className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-line"
+                role="progressbar"
+                aria-valuenow={percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={message}
+              >
+                <div
+                  className="h-full rounded-full bg-strava"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              <p className="text-sm text-muted">{percent}%</p>
             </>
           ) : null}
           {status === "error" ? (
@@ -137,17 +219,37 @@ export default function ImportPage() {
 
         {file ? (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-cyan">
-              ZIP analysis lands in the next step. Nothing is parsed yet.
-            </p>
+            <button
+              type="button"
+              className="inline-flex min-h-12 w-fit items-center justify-center rounded-full bg-strava px-7 text-sm font-semibold text-foreground shadow-[0_0_40px_color-mix(in_srgb,var(--color-strava)_45%,transparent)] transition hover:bg-coral focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+              onClick={onGenerate}
+            >
+              Generate my Wrapped
+            </button>
             <button
               type="button"
               className="min-h-11 w-fit rounded-full border border-line px-5 text-sm font-semibold text-foreground hover:border-magenta focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
-              onClick={reset}
+              onClick={() => {
+                stopRun();
+                reset();
+              }}
             >
               Remove file
             </button>
           </div>
+        ) : null}
+
+        {status === "processing" ? (
+          <button
+            type="button"
+            className="min-h-11 w-fit rounded-full border border-line px-5 text-sm font-semibold text-foreground hover:border-magenta focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+            onClick={() => {
+              stopRun();
+              reset();
+            }}
+          >
+            Cancel
+          </button>
         ) : null}
 
         <ExampleDataButton />
