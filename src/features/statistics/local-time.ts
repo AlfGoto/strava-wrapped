@@ -44,25 +44,23 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
+const ISO_OFFSET = /([+-])(\d{2}):(\d{2})$/;
+
 export function parseInstantMs(startDate: string): number {
-  if (
-    /[zZ]$/.test(startDate) ||
-    /[+-]\d{2}:\d{2}$/.test(startDate) ||
-    /[+-]\d{4}$/.test(startDate)
-  ) {
-    return Date.parse(startDate);
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+  if (!startDate.includes("T")) {
     return Date.parse(`${startDate}T00:00:00Z`);
+  }
+  if (startDate.endsWith("Z") || startDate.endsWith("z") || ISO_OFFSET.test(startDate)) {
+    return Date.parse(startDate);
   }
   return Date.parse(`${startDate}Z`);
 }
 
 export function offsetMinutesFromIso(startDate: string): number | undefined {
-  if (/[zZ]$/.test(startDate)) {
+  if (startDate.endsWith("Z") || startDate.endsWith("z")) {
     return 0;
   }
-  const match = /([+-])(\d{2}):?(\d{2})$/.exec(startDate);
+  const match = ISO_OFFSET.exec(startDate);
   if (!match) {
     return undefined;
   }

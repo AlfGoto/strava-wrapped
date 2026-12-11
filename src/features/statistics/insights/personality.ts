@@ -233,6 +233,7 @@ function fastSpeedThreshold(sportType: SportType): number | undefined {
 }
 
 function speedInsight(context: InsightContext): AthleteInsight | undefined {
+  const qualifiedBySport = new Map<SportType, number>();
   const fastBySport = new Map<SportType, number>();
   for (const item of context.timed) {
     if (!qualifiesForSpeedSample(item.activity)) {
@@ -242,6 +243,9 @@ function speedInsight(context: InsightContext): AthleteInsight | undefined {
     if (threshold === undefined) {
       continue;
     }
+    const sportType = item.activity.sportType;
+    const qualified = qualifiedBySport.get(sportType);
+    qualifiedBySport.set(sportType, qualified === undefined ? 1 : qualified + 1);
     const speed = effectiveAverageSpeedMps(
       item.activity.distanceMeters,
       item.activity.movingTimeSeconds,
@@ -250,18 +254,22 @@ function speedInsight(context: InsightContext): AthleteInsight | undefined {
     if (speed === undefined || speed < threshold) {
       continue;
     }
-    const current = fastBySport.get(item.activity.sportType);
-    fastBySport.set(item.activity.sportType, current === undefined ? 1 : current + 1);
-  }
-  if (fastBySport.size === 0) {
-    return undefined;
+    const fast = fastBySport.get(sportType);
+    fastBySport.set(sportType, fast === undefined ? 1 : fast + 1);
   }
   const evidence: AthleteInsight["evidence"] = [];
-  for (const [sportType, count] of fastBySport) {
+  for (const [sportType, qualified] of qualifiedBySport) {
+    const fast = fastBySport.get(sportType);
+    if (qualified < 3 || fast === undefined || fast / qualified < 0.3) {
+      continue;
+    }
     evidence.push({
       label: `Fast ${sportType} efforts`,
-      value: String(count),
+      value: String(fast),
     });
+  }
+  if (evidence.length === 0) {
+    return undefined;
   }
   return {
     id: "speed-addict",

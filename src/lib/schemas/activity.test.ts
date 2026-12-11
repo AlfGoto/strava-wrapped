@@ -53,6 +53,27 @@ describe("normalizedActivitySchema", () => {
         startDate: "not-a-date",
       }).success,
     ).toBe(false);
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "2024-02-30",
+      }).success,
+    ).toBe(false);
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "1",
+      }).success,
+    ).toBe(false);
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "May 1, 2024",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects negative metrics and out-of-range offsets", () => {

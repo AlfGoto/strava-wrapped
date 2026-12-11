@@ -37,8 +37,8 @@ function preferredDuplicate(
   if (a.startDate !== b.startDate) {
     return a.startDate < b.startDate ? a : b;
   }
-  const keyA = JSON.stringify(a, Object.keys(a).sort());
-  const keyB = JSON.stringify(b, Object.keys(b).sort());
+  const keyA = JSON.stringify(Object.entries(a).sort());
+  const keyB = JSON.stringify(Object.entries(b).sort());
   return keyA <= keyB ? a : b;
 }
 

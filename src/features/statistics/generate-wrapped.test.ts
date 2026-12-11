@@ -59,6 +59,18 @@ describe("generateWrapped", () => {
     expect(sparseFirst.sports[0].sportType).toBe("cycling");
   });
 
+  it("picks gpsTrack duplicates independently of input order", () => {
+    const trackA = makeActivity("dup", "2024-01-01T08:00:00Z", "running", {
+      gpsTrack: [{ lat: 45.1, lon: 6.1 }],
+    });
+    const trackB = makeActivity("dup", "2024-01-01T08:00:00Z", "running", {
+      gpsTrack: [{ lat: 45.9, lon: 6.9 }],
+    });
+    expect(generateWrapped({ activities: [trackA, trackB] })).toEqual(
+      generateWrapped({ activities: [trackB, trackA] }),
+    );
+  });
+
   it("handles a single activity", () => {
     const summary = generateWrapped({
       activities: [

@@ -125,6 +125,22 @@ describe("computeInsights", () => {
     );
   });
 
+  it("does not treat one fast outing among many slow ones as speed-addict", () => {
+    const insights = wrap([
+      ...consecutive(20, "cycling", {
+        averageSpeedMps: 5,
+        distanceMeters: 20000,
+        movingTimeSeconds: 4000,
+      }),
+      makeActivity("fast", "2024-04-01T08:00:00Z", "cycling", {
+        averageSpeedMps: 9,
+        distanceMeters: 20000,
+        movingTimeSeconds: 2200,
+      }),
+    ]);
+    expect(insights.some((row) => row.id === "speed-addict")).toBe(false);
+  });
+
   it("detects the multi-sport athlete from three sports", () => {
     const insights = wrap([
       ...consecutive(4, "running"),
