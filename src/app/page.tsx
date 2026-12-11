@@ -18,7 +18,7 @@ export default function Home() {
         <p className="text-xs font-semibold uppercase tracking-[0.28em] text-lime">
           Strava Wrapped
         </p>
-        <h1 className="font-display text-5xl font-extrabold leading-[0.95] tracking-tight text-foreground sm:text-7xl">
+        <h1 className="text-5xl font-extrabold leading-[0.95] tracking-tight text-foreground sm:text-7xl">
           Your year,
           <br />
           <span className="bg-linear-to-r from-strava via-coral to-magenta bg-clip-text text-transparent">
