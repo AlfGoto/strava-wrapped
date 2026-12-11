@@ -27,7 +27,7 @@ describe("computeGeographySummary", () => {
     expect(summary.home.center.lat).toBeLessThan(49);
     expect(summary.regions.map((region) => region.activityCount)).toEqual([3, 2]);
     expect(summary.farthestActivity.distanceKm).toBeGreaterThan(700);
-    expect(summary.signatureRoute.passCount).toBe(8);
+    expect(summary.signatureRoute?.passCount).toBe(8);
     expect(summary.favoritePlace.passCount).toBeGreaterThanOrEqual(8);
     expect(summary.tracks.length).toBe(16);
     expect(summary.bounds.south).toBeLessThan(42);

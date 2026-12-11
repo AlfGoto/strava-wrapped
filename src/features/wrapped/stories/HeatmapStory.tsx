@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { StoryMap, type StoryMapTrack } from "@/features/wrapped/components/StoryMap";
 import { formatDistanceKm, pluralize } from "@/features/wrapped/format";
-import type { GeoBounds } from "@/features/geography";
+import { haversineKm, type GeoBounds, type GeographyRegion, type LatLon } from "@/features/geography";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 
 type Focus = { kind: "home" } | { kind: "all" } | { kind: "region"; id: string };
@@ -89,10 +89,10 @@ export function HeatmapStory({ summary }: { summary: WrappedSummary }) {
           pressed={focus.kind === "home"}
           onClick={() => setFocus({ kind: "home" })}
         />
-        {geography.regions.map((region) => (
+        {geography.regions.slice(0, 3).map((region) => (
           <RegionPill
             key={region.id}
-            label={pluralize(region.activityCount, "activity", "activities")}
+            label={regionPillLabel(geography.home.center, region)}
             pressed={focus.kind === "region" && focus.id === region.id}
             onClick={() => setFocus({ kind: "region", id: region.id })}
           />
@@ -105,6 +105,25 @@ export function HeatmapStory({ summary }: { summary: WrappedSummary }) {
       </div>
     </article>
   );
+}
+
+function regionPillLabel(home: LatLon, region: GeographyRegion): string {
+  const km = Math.max(1, Math.round(haversineKm(home, region.center)));
+  const lat = region.center.lat - home.lat;
+  const lon = region.center.lon - home.lon;
+  const absLat = Math.abs(lat);
+  const absLon = Math.abs(lon);
+  let heading = "N";
+  if (absLat >= absLon * 2) {
+    heading = lat >= 0 ? "N" : "S";
+  } else if (absLon >= absLat * 2) {
+    heading = lon >= 0 ? "E" : "W";
+  } else if (lat >= 0) {
+    heading = lon >= 0 ? "NE" : "NW";
+  } else {
+    heading = lon >= 0 ? "SE" : "SW";
+  }
+  return `${heading} · ${km} km`;
 }
 
 function RegionPill({

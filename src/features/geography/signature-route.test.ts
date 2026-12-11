@@ -36,12 +36,12 @@ describe("detectSignatureRoute", () => {
       loop("repeat-a", 0, 5000),
       loop("repeat-c", -0.0002, 5600),
     ]);
-    expect(detection?.route.activityIds).toEqual(["repeat-a", "repeat-b", "repeat-c"]);
-    expect(detection?.route.passCount).toBe(3);
-    expect(detection?.route.typicalDistanceMeters).toBe(5600);
-    expect(detection?.route.points.length).toBeGreaterThanOrEqual(2);
+    expect(detection?.route?.activityIds).toEqual(["repeat-a", "repeat-b", "repeat-c"]);
+    expect(detection?.route?.passCount).toBe(3);
+    expect(detection?.route?.typicalDistanceMeters).toBe(5600);
+    expect(detection?.route?.points.length).toBeGreaterThanOrEqual(2);
     expect(detection?.favoritePlace.passCount).toBeGreaterThanOrEqual(3);
-    const anchor = detection?.route.points[0];
+    const anchor = detection?.route?.points[0];
     const place = detection?.favoritePlace;
     if (anchor !== undefined && place !== undefined) {
       expect(haversineKm(anchor, place)).toBeLessThan(5);
@@ -66,8 +66,8 @@ describe("detectSignatureRoute", () => {
         ],
       },
     ]);
-    expect(detection?.route.passCount).toBe(2);
-    expect(detection?.route.activityIds).toEqual(["backward", "forward"]);
+    expect(detection?.route?.passCount).toBe(2);
+    expect(detection?.route?.activityIds).toEqual(["backward", "forward"]);
   });
 
   it("does not merge a short lap with a much longer line", () => {
@@ -83,11 +83,11 @@ describe("detectSignatureRoute", () => {
         ],
       },
     ]);
-    expect(detection?.route.activityIds).toEqual(["lap-a", "lap-b"]);
-    expect(detection?.route.activityIds).not.toContain("long");
+    expect(detection?.route?.activityIds).toEqual(["lap-a", "lap-b"]);
+    expect(detection?.route?.activityIds).not.toContain("long");
   });
 
-  it("still returns the only track when nothing repeats", () => {
+  it("omits a signature route when nothing repeats", () => {
     const detection = detectSignatureRoute([
       {
         activityId: "solo",
@@ -97,10 +97,28 @@ describe("detectSignatureRoute", () => {
         ],
       },
     ]);
-    expect(detection?.route.passCount).toBe(1);
-    expect(detection?.route.activityIds).toEqual(["solo"]);
+    expect(detection?.route).toBeUndefined();
     expect(detection?.favoritePlace.passCount).toBe(1);
-    expect(detection?.route.typicalDistanceMeters).toBeGreaterThan(0);
+  });
+
+  it("scores 400 long traces in under 500ms", () => {
+    const activities: RoutedActivity[] = [];
+    for (let index = 0; index < 400; index += 1) {
+      const lat0 = 48 + (index % 20) * 0.08;
+      const lon0 = 2 + Math.floor(index / 20) * 0.08;
+      const points = [];
+      for (let step = 0; step < 1500; step += 1) {
+        points.push({
+          lat: lat0 + step * 0.00002,
+          lon: lon0 + Math.sin(step / 40) * 0.0003,
+        });
+      }
+      activities.push({ activityId: `a-${index}`, points });
+    }
+    const started = performance.now();
+    const detection = detectSignatureRoute(activities);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(detection?.favoritePlace).toBeDefined();
   });
 
   it("returns undefined without a real trace", () => {

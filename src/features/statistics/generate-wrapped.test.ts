@@ -114,7 +114,8 @@ describe("generateWrapped", () => {
       ],
     });
     expect(summary.geography?.home.activityCount).toBe(1);
-    expect(summary.geography?.signatureRoute.passCount).toBe(1);
+    expect(summary.geography?.signatureRoute).toBeUndefined();
+    expect(summary.geography?.favoritePlace.passCount).toBe(1);
     expect(summary.geography?.regionCount).toBe(1);
   });
 

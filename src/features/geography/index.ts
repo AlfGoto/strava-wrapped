@@ -13,6 +13,7 @@ import {
 import { simplifyTrack } from "./simplify";
 
 export type { FarthestActivity, GeographyRegion } from "./clustering";
+export { haversineKm } from "./geo";
 export type { GeoBounds, LatLon } from "./geo";
 export type { FavoritePlace, SignatureRoute } from "./signature-route";
 
@@ -27,7 +28,7 @@ export type GeographySummary = {
   regions: GeographyRegion[];
   regionCount: number;
   farthestActivity: FarthestActivity;
-  signatureRoute: SignatureRoute;
+  signatureRoute?: SignatureRoute;
   favoritePlace: FavoritePlace;
   tracks: GeographyTrack[];
 };

@@ -11,11 +11,12 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
     if (geography === undefined) {
       return [];
     }
-    const repeated = new Set(geography.signatureRoute.activityIds);
+    const route = geography.signatureRoute;
+    const repeated = new Set(route === undefined ? [] : route.activityIds);
     return geography.tracks.map((track) => ({
       activityId: track.activityId,
       points: track.points,
-      tone: repeated.has(track.activityId) ? "hot" : "dim",
+      tone: route !== undefined && repeated.has(track.activityId) ? "hot" : "dim",
     }));
   }, [geography]);
 
@@ -25,15 +26,16 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
 
   const route = geography.signatureRoute;
   const place = geography.favoritePlace;
+  const hasSignature = route !== undefined && route.passCount >= 2;
 
   return (
     <article className="flex h-full min-h-0 flex-col gap-2 overflow-hidden px-4 pb-3 pt-2 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
       <div className="shrink-0">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-magenta">
-          Signature route
+          {hasSignature ? "Signature route" : "Favorite place"}
         </p>
         <h2 className="text-[1.55rem] font-extrabold leading-[0.95] tracking-tight sm:text-5xl">
-          Again and again.
+          {hasSignature ? "Again and again." : "This place."}
         </h2>
       </div>
       <div
@@ -50,32 +52,45 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
           marker={{ lat: place.lat, lon: place.lon }}
         />
       </div>
-      <dl className="grid shrink-0 grid-cols-3 gap-2">
-        <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
-          <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
-            Repeated
-          </dt>
-          <dd className="truncate text-lg font-extrabold leading-none text-lime">
-            {pluralize(route.passCount, "time")}
-          </dd>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
-          <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
-            Distance
-          </dt>
-          <dd className="truncate text-lg font-extrabold leading-none text-foreground">
-            {formatDistanceKm(route.typicalDistanceMeters)}
-          </dd>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
-          <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
-            Favorite spot
-          </dt>
-          <dd className="truncate text-lg font-extrabold leading-none text-magenta">
-            {pluralize(place.passCount, "pass", "passes")}
-          </dd>
-        </div>
-      </dl>
+      {hasSignature && route !== undefined ? (
+        <dl className="grid shrink-0 grid-cols-3 gap-2">
+          <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
+            <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
+              Repeated
+            </dt>
+            <dd className="truncate text-lg font-extrabold leading-none text-lime">
+              {pluralize(route.passCount, "time")}
+            </dd>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
+            <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
+              Distance
+            </dt>
+            <dd className="truncate text-lg font-extrabold leading-none text-foreground">
+              {formatDistanceKm(route.typicalDistanceMeters)}
+            </dd>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
+            <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
+              Favorite spot
+            </dt>
+            <dd className="truncate text-lg font-extrabold leading-none text-magenta">
+              {pluralize(place.passCount, "pass", "passes")}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <dl className="grid shrink-0 grid-cols-1 gap-2">
+          <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
+            <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
+              Favorite spot
+            </dt>
+            <dd className="truncate text-lg font-extrabold leading-none text-magenta">
+              {pluralize(place.passCount, "pass", "passes")}
+            </dd>
+          </div>
+        </dl>
+      )}
     </article>
   );
 }

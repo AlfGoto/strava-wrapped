@@ -1,10 +1,19 @@
-import { compareText, haversineKm, trackLengthMeters, type LatLon } from "./geo";
+import {
+  centroid,
+  compareText,
+  haversineKm,
+  trackLengthMeters,
+  type LatLon,
+} from "./geo";
 import { simplifyTrack } from "./simplify";
 
 const SAMPLE_COUNT = 16;
 const ROUTE_MEAN_KM = 0.45;
 const LENGTH_RATIO_MAX = 1.75;
+const PREFILTER_CENTROID_KM = 3;
+const PREFILTER_ENDPOINT_KM = 2;
 const HOTSPOT_CELL_DEGREES = 0.002;
+const SHAPE_EPSILON_METERS = 12;
 
 export type RoutedActivity = {
   activityId: string;
@@ -26,8 +35,20 @@ export type FavoritePlace = {
 };
 
 export type SignatureDetection = {
-  route: SignatureRoute;
+  route?: SignatureRoute;
   favoritePlace: FavoritePlace;
+};
+
+type CachedRoute = {
+  activityId: string;
+  points: readonly LatLon[];
+  distanceMeters?: number;
+  lengthMeters: number;
+  centroid: LatLon;
+  start: LatLon;
+  end: LatLon;
+  forward: LatLon[];
+  backward: LatLon[];
 };
 
 function resample(points: readonly LatLon[], count: number): LatLon[] {
@@ -124,17 +145,55 @@ function lengthRatio(leftMeters: number, rightMeters: number): number {
   return long / short;
 }
 
-function routesMatch(left: readonly LatLon[], right: readonly LatLon[]): boolean {
-  if (left.length < 2 || right.length < 2) {
+function cacheRoute(activity: RoutedActivity): CachedRoute | undefined {
+  const start = activity.points[0];
+  const end = activity.points[activity.points.length - 1];
+  if (start === undefined || end === undefined || activity.points.length < 2) {
+    return undefined;
+  }
+  const simplified = simplifyTrack(activity.points, SHAPE_EPSILON_METERS);
+  const center = centroid(simplified);
+  if (simplified.length < 2 || center === undefined) {
+    return undefined;
+  }
+  return {
+    activityId: activity.activityId,
+    points: activity.points,
+    distanceMeters: activity.distanceMeters,
+    lengthMeters: trackLengthMeters(simplified),
+    centroid: center,
+    start,
+    end,
+    forward: resample(simplified, SAMPLE_COUNT),
+    backward: resample(reversed(simplified), SAMPLE_COUNT),
+  };
+}
+
+function cheapMatch(left: CachedRoute, right: CachedRoute): boolean {
+  if (lengthRatio(left.lengthMeters, right.lengthMeters) > LENGTH_RATIO_MAX) {
     return false;
   }
-  const leftShape = resample(left, SAMPLE_COUNT);
-  const rightShape = resample(right, SAMPLE_COUNT);
-  const forward = meanDistanceKm(leftShape, rightShape);
-  const backward = meanDistanceKm(leftShape, resample(reversed(right), SAMPLE_COUNT));
-  const shapeDistance = Math.min(forward, backward);
-  const ratio = lengthRatio(trackLengthMeters(left), trackLengthMeters(right));
-  return shapeDistance <= ROUTE_MEAN_KM && ratio <= LENGTH_RATIO_MAX;
+  if (haversineKm(left.centroid, right.centroid) <= PREFILTER_CENTROID_KM) {
+    return true;
+  }
+  const sameWay =
+    haversineKm(left.start, right.start) <= PREFILTER_ENDPOINT_KM &&
+    haversineKm(left.end, right.end) <= PREFILTER_ENDPOINT_KM;
+  const reverseWay =
+    haversineKm(left.start, right.end) <= PREFILTER_ENDPOINT_KM &&
+    haversineKm(left.end, right.start) <= PREFILTER_ENDPOINT_KM;
+  return sameWay || reverseWay;
+}
+
+function routesMatch(left: CachedRoute, right: CachedRoute): boolean {
+  if (left.forward.length < 2 || right.forward.length < 2 || !cheapMatch(left, right)) {
+    return false;
+  }
+  const shapeDistance = Math.min(
+    meanDistanceKm(left.forward, right.forward),
+    meanDistanceKm(left.forward, right.backward),
+  );
+  return shapeDistance <= ROUTE_MEAN_KM && lengthRatio(left.lengthMeters, right.lengthMeters) <= LENGTH_RATIO_MAX;
 }
 
 function median(values: readonly number[]): number {
@@ -154,22 +213,19 @@ function median(values: readonly number[]): number {
   return (lower + upper) / 2;
 }
 
-function routeScore(candidate: RoutedActivity, group: readonly RoutedActivity[]): number {
-  const shape = resample(candidate.points, SAMPLE_COUNT);
+function routeScore(candidate: CachedRoute, group: readonly CachedRoute[]): number {
   let score = 0;
   for (const member of group) {
-    const forward = meanDistanceKm(shape, resample(member.points, SAMPLE_COUNT));
-    const backward = meanDistanceKm(
-      shape,
-      resample(reversed(member.points), SAMPLE_COUNT),
+    score += Math.min(
+      meanDistanceKm(candidate.forward, member.forward),
+      meanDistanceKm(candidate.forward, member.backward),
     );
-    score += Math.min(forward, backward);
   }
   return score;
 }
 
-function medoid(group: readonly RoutedActivity[]): RoutedActivity | undefined {
-  let best: RoutedActivity | undefined;
+function medoid(group: readonly CachedRoute[]): CachedRoute | undefined {
+  let best: CachedRoute | undefined;
   let bestScore = Infinity;
   for (const candidate of group) {
     const score = routeScore(candidate, group);
@@ -185,12 +241,12 @@ function medoid(group: readonly RoutedActivity[]): RoutedActivity | undefined {
   return best;
 }
 
-function typicalDistanceMeters(group: readonly RoutedActivity[]): number {
+function typicalDistanceMeters(group: readonly CachedRoute[]): number {
   let allDeclared = true;
   const declared: number[] = [];
   const geometric: number[] = [];
   for (const member of group) {
-    geometric.push(trackLengthMeters(member.points));
+    geometric.push(member.lengthMeters);
     if (member.distanceMeters === undefined) {
       allDeclared = false;
     } else {
@@ -225,7 +281,7 @@ function isBetterCell(candidate: HotspotCell, current: HotspotCell): boolean {
   return candidate.lonKey < current.lonKey;
 }
 
-function favoritePlace(activities: readonly RoutedActivity[]): FavoritePlace | undefined {
+function favoritePlace(activities: readonly CachedRoute[]): FavoritePlace | undefined {
   const cells = new Map<string, HotspotCell>();
   for (const activity of activities) {
     const seen = new Set<string>();
@@ -274,20 +330,26 @@ function favoritePlace(activities: readonly RoutedActivity[]): FavoritePlace | u
 export function detectSignatureRoute(
   activities: readonly RoutedActivity[],
 ): SignatureDetection | undefined {
-  const routed = activities.filter((activity) => activity.points.length >= 2);
-  if (routed.length === 0) {
+  const cached: CachedRoute[] = [];
+  for (const activity of activities) {
+    const shape = cacheRoute(activity);
+    if (shape !== undefined) {
+      cached.push(shape);
+    }
+  }
+  if (cached.length === 0) {
     return undefined;
   }
-  const ordered = [...routed].sort((left, right) =>
+  const ordered = [...cached].sort((left, right) =>
     compareText(left.activityId, right.activityId),
   );
-  const groups: RoutedActivity[][] = [];
+  const groups: CachedRoute[][] = [];
   for (const activity of ordered) {
     let placed = false;
     for (const group of groups) {
       let matches = true;
       for (const member of group) {
-        if (!routesMatch(activity.points, member.points)) {
+        if (!routesMatch(activity, member)) {
           matches = false;
           break;
         }
@@ -308,13 +370,19 @@ export function detectSignatureRoute(
     }
     return compareText(left[0]?.activityId ?? "", right[0]?.activityId ?? "");
   });
-  const best = groups[0];
-  const representative = best === undefined ? undefined : medoid(best);
-  const place = favoritePlace(routed);
-  if (best === undefined || representative === undefined || place === undefined) {
+  const place = favoritePlace(ordered);
+  if (place === undefined) {
     return undefined;
   }
-  const points = simplifyTrack(representative.points, 12).map((point) => ({
+  const best = groups[0];
+  if (best === undefined || best.length < 2) {
+    return { favoritePlace: place };
+  }
+  const representative = medoid(best);
+  if (representative === undefined) {
+    return { favoritePlace: place };
+  }
+  const points = simplifyTrack(representative.points, SHAPE_EPSILON_METERS).map((point) => ({
     lat: point.lat,
     lon: point.lon,
   }));

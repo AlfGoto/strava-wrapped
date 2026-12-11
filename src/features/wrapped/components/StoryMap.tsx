@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "framer-motion";
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { GeoBounds, LatLon } from "@/features/geography";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -20,11 +21,20 @@ const LINE_STYLE: Record<TrackTone, { color: string; width: number; opacity: num
   hot: { color: "#c8f542", width: 4, opacity: 1 },
 };
 
+let webglSupported: boolean | undefined;
+
 function canUseWebGL(): boolean {
+  if (webglSupported !== undefined) {
+    return webglSupported;
+  }
   try {
     const canvas = document.createElement("canvas");
-    return canvas.getContext("webgl2") !== null;
+    const gl = canvas.getContext("webgl2");
+    webglSupported = gl !== null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return webglSupported;
   } catch {
+    webglSupported = false;
     return false;
   }
 }
@@ -38,7 +48,7 @@ function project(point: LatLon, bounds: GeoBounds): { x: number; y: number } {
   };
 }
 
-function fitBounds(bounds: GeoBounds): [[number, number], [number, number]] {
+function lngLatBounds(bounds: GeoBounds): [[number, number], [number, number]] {
   const latSpan = Math.max(bounds.north - bounds.south, 0.012);
   const lonSpan = Math.max(bounds.east - bounds.west, 0.012);
   const midLat = (bounds.north + bounds.south) / 2;
@@ -149,6 +159,17 @@ export function StoryMap({
   const reduceMotion = useReducedMotion();
   const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | undefined>(undefined);
+  const boundsRef = useRef(bounds);
+  const reduceMotionRef = useRef(reduceMotion === true);
+
+  useEffect(() => {
+    boundsRef.current = bounds;
+  }, [bounds]);
+
+  useEffect(() => {
+    reduceMotionRef.current = reduceMotion === true;
+  }, [reduceMotion]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -163,23 +184,24 @@ export function StoryMap({
     }
 
     let cancelled = false;
+    let failed = false;
     let removeMap: (() => void) | undefined;
 
     void (async () => {
-      const maplibre = await import("maplibre-gl");
-      if (cancelled || !host.isConnected) {
-        return;
-      }
       try {
+        const maplibre = await import("maplibre-gl");
+        if (cancelled || !host.isConnected) {
+          return;
+        }
         const map = new maplibre.Map({
           container: host,
-          fadeDuration: reduceMotion ? 0 : 300,
+          fadeDuration: reduceMotionRef.current ? 0 : 300,
           attributionControl: { compact: true },
           maplibreLogo: false,
           dragRotate: false,
           pitchWithRotate: false,
           touchPitch: false,
-          bounds: fitBounds(bounds),
+          bounds: lngLatBounds(boundsRef.current),
           fitBoundsOptions: { padding: 24, maxZoom: 14.5, duration: 0 },
           style: {
             version: 8,
@@ -206,12 +228,26 @@ export function StoryMap({
           },
         });
         removeMap = () => {
+          mapRef.current = undefined;
           map.remove();
         };
+        map.once("error", () => {
+          failed = true;
+          mapRef.current = undefined;
+          if (!cancelled) {
+            frame.dataset.mapState = "fallback";
+          }
+        });
         map.on("load", () => {
-          if (cancelled) {
+          if (cancelled || failed) {
             return;
           }
+          mapRef.current = map;
+          map.fitBounds(lngLatBounds(boundsRef.current), {
+            padding: 24,
+            maxZoom: 14.5,
+            duration: 0,
+          });
           const heat = heatCollection(tracks);
           if (heat.features.length > 0) {
             map.addSource("heat", { type: "geojson", data: heat });
@@ -293,9 +329,22 @@ export function StoryMap({
 
     return () => {
       cancelled = true;
+      mapRef.current = undefined;
       removeMap?.();
     };
-  }, [bounds, marker, reduceMotion, tracks]);
+  }, [marker, tracks]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === undefined) {
+      return;
+    }
+    map.fitBounds(lngLatBounds(bounds), {
+      padding: 24,
+      maxZoom: 14.5,
+      duration: reduceMotion ? 0 : 600,
+    });
+  }, [bounds, reduceMotion]);
 
   return (
     <div
