@@ -92,7 +92,18 @@ export function WrappedShell({
       ) {
         return;
       }
-      if (event.key === "ArrowRight" || event.key === " ") {
+      if (event.key === " ") {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("button, a")
+        ) {
+          return;
+        }
+        event.preventDefault();
+        goNext();
+        return;
+      }
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         goNext();
         return;
@@ -121,23 +132,51 @@ export function WrappedShell({
         className="pointer-events-none absolute bottom-[-10%] left-[-15%] h-64 w-64 rounded-full bg-magenta/25 blur-3xl"
       />
 
-      <div className="relative z-20 flex items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        {Array.from({ length: storyCount }, (_, storyIndex) => (
-          <div
-            key={storyIndex}
-            className="h-1 flex-1 overflow-hidden rounded-full bg-line"
-          >
-            <div
-              className={`h-full rounded-full ${
-                storyIndex <= activeIndex ? "bg-lime" : "bg-transparent"
-              }`}
-            />
-          </div>
-        ))}
+      <div className="relative z-20 flex items-center gap-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-2 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          {Array.from({ length: storyCount }, (_, storyIndex) => (
+            <button
+              key={storyIndex}
+              type="button"
+              aria-label={`Go to slide ${storyIndex + 1}`}
+              aria-current={storyIndex === activeIndex ? "true" : undefined}
+              onClick={() =>
+                goTo(storyIndex, storyIndex > activeIndex ? 1 : -1)
+              }
+              className="flex h-6 min-w-0 flex-1 items-center"
+            >
+              <span className="block h-1 w-full overflow-hidden rounded-full bg-line">
+                <span
+                  className={`block h-full rounded-full ${
+                    storyIndex <= activeIndex ? "bg-lime" : "bg-transparent"
+                  }`}
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label="Previous slide"
+          disabled={activeIndex === 0}
+          onClick={goPrev}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          aria-label="Next slide"
+          disabled={activeIndex === storyCount - 1}
+          onClick={goNext}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30"
+        >
+          ›
+        </button>
         <Link
           href="/"
           aria-label="Close wrapped"
-          className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center text-lg leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+          className="-mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-lg leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
         >
           ×
         </Link>
