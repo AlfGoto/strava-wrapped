@@ -51,7 +51,6 @@ export const normalizedActivitySchema = z.object({
   averagePowerWatts: nonNegative.optional(),
   calories: nonNegative.optional(),
   temperatureCelsius: z.number().finite().optional(),
-  equipment: z.string().optional(),
   gearName: z.string().min(1).optional(),
   mentions: z
     .array(

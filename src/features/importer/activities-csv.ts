@@ -3,33 +3,13 @@ import {
   type NormalizedActivity,
   type SportType,
 } from "@/lib/schemas/activity";
-import { parseCsv } from "./csv";
+import { firstFilled, headerIndexes, normalizeLabel, optionalText, parseCsv } from "./csv";
 import { parseStravaDate } from "./dates";
 
 export type CsvActivity = {
   activity: NormalizedActivity;
   filename?: string;
 };
-
-function normalizeLabel(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function headerIndexes(headers: readonly string[], aliases: readonly string[]): number[] {
-  const wanted = new Set(aliases.map((alias) => normalizeLabel(alias)));
-  const indexes: number[] = [];
-  headers.forEach((header, index) => {
-    if (wanted.has(normalizeLabel(header))) {
-      indexes.push(index);
-    }
-  });
-  return indexes;
-}
 
 function cell(row: readonly string[], index: number | undefined): string {
   if (index === undefined) {
@@ -40,21 +20,6 @@ function cell(row: readonly string[], index: number | undefined): string {
 
 function occurrence(row: readonly string[], indexes: readonly number[], nth: number): string {
   return cell(row, indexes[nth]);
-}
-
-function firstFilled(row: readonly string[], indexes: readonly number[]): string {
-  for (const index of indexes) {
-    const value = row[index];
-    if (value !== undefined && value.trim() !== "") {
-      return value;
-    }
-  }
-  return "";
-}
-
-function optionalText(raw: string): string | undefined {
-  const trimmed = raw.trim();
-  return trimmed === "" ? undefined : trimmed;
 }
 
 function optionalMetric(raw: string): number | undefined {
@@ -76,12 +41,21 @@ function mentionsFromDescription(
     return undefined;
   }
   const found = new Map<string, string>();
-  const pattern =
-    /\[strava:\/\/athletes\/(\d+)\/\d+\](\p{Lu}[\p{L}\p{M}'’\-]*(?:[ \u00A0]+\p{Lu}[\p{L}\p{M}'’\-]*)*)/gu;
+  const pattern = /\[strava:\/\/athletes\/(\d+)\/(\d+)\]/g;
   for (const match of description.matchAll(pattern)) {
     const athleteId = match[1];
-    const name = match[2];
-    if (athleteId === undefined || name === undefined || found.has(athleteId)) {
+    const n = Number(match[2]);
+    if (
+      athleteId === undefined ||
+      match.index === undefined ||
+      found.has(athleteId) ||
+      n <= 0
+    ) {
+      continue;
+    }
+    const end = match.index + match[0].length;
+    const name = description.slice(end, end + n).trim();
+    if (name === "") {
       continue;
     }
     found.set(athleteId, name);
@@ -205,8 +179,6 @@ export function parseActivitiesCsv(text: string): {
     }
 
     const maxHrPrimary = occurrence(row, maxHrIndexes, 1);
-    const gearName = optionalText(firstFilled(row, gearIndexes));
-    const mentions = mentionsFromDescription(firstFilled(row, descriptionIndexes));
     const activity = {
       id,
       sportType: sportTypeFromLabel(firstFilled(row, typeIndexes)),
@@ -224,9 +196,8 @@ export function parseActivitiesCsv(text: string): {
       ),
       averagePowerWatts: optionalMetric(firstFilled(row, wattsIndexes)),
       calories: optionalMetric(firstFilled(row, calorieIndexes)),
-      equipment: gearName,
-      gearName,
-      mentions,
+      gearName: optionalText(firstFilled(row, gearIndexes)),
+      mentions: mentionsFromDescription(firstFilled(row, descriptionIndexes)),
     };
     const parsed = normalizedActivitySchema.safeParse(activity);
     if (!parsed.success) {

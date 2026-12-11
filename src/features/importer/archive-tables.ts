@@ -1,51 +1,5 @@
 import type { CommunityTotals } from "@/lib/types/wrapped";
-import { parseCsv } from "./csv";
-
-function normalizeLabel(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function headerIndexes(headers: readonly string[], aliases: readonly string[]): number[] {
-  const wanted = new Set(aliases.map((alias) => normalizeLabel(alias)));
-  const indexes: number[] = [];
-  headers.forEach((header, index) => {
-    if (wanted.has(normalizeLabel(header))) {
-      indexes.push(index);
-    }
-  });
-  return indexes;
-}
-
-function firstFilled(row: readonly string[], indexes: readonly number[]): string {
-  for (const index of indexes) {
-    const value = row[index];
-    if (value !== undefined && value.trim() !== "") {
-      return value;
-    }
-  }
-  return "";
-}
-
-function optionalText(raw: string): string | undefined {
-  const trimmed = raw.trim();
-  return trimmed === "" ? undefined : trimmed;
-}
-
-function rememberGear(
-  gearTypes: Record<string, "shoe" | "bike">,
-  name: string,
-  kind: "shoe" | "bike",
-): void {
-  if (Object.hasOwn(gearTypes, name)) {
-    return;
-  }
-  gearTypes[name] = kind;
-}
+import { firstFilled, headerIndexes, normalizeLabel, optionalText, parseCsv } from "./csv";
 
 export function readGearTypes(
   shoesCsv: string | undefined,
@@ -61,15 +15,16 @@ export function readGearTypes(
       const brandIndexes = headerIndexes(header, ["Shoe Brand", "Marque de chaussures"]);
       const modelIndexes = headerIndexes(header, ["Shoe Model", "Modèle de chaussures"]);
       for (const row of rows.slice(1)) {
-        const name = optionalText(firstFilled(row, nameIndexes));
+        const shoeName = optionalText(firstFilled(row, nameIndexes));
         const brand = optionalText(firstFilled(row, brandIndexes));
         const model = optionalText(firstFilled(row, modelIndexes));
+        const name = shoeName ?? optionalText(`${brand ?? ""} ${model ?? ""}`);
         if (name === undefined) {
           continue;
         }
-        rememberGear(gearTypes, name, "shoe");
-        if (brand !== undefined && model !== undefined) {
-          rememberGear(gearTypes, `${brand} ${model} ${name}`, "shoe");
+        gearTypes[name] ??= "shoe";
+        if (shoeName !== undefined && brand !== undefined && model !== undefined) {
+          gearTypes[`${brand} ${model} ${shoeName}`] ??= "shoe";
         }
       }
     }
@@ -85,7 +40,7 @@ export function readGearTypes(
         if (name === undefined) {
           continue;
         }
-        rememberGear(gearTypes, name, "bike");
+        gearTypes[name] ??= "bike";
       }
     }
   }

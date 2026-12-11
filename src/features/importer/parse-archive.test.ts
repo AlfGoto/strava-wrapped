@@ -55,8 +55,8 @@ describe("parseArchive", () => {
   it("reads gear and community tables from a foldered zip and still skips media", () => {
     const activities = [
       '"Activity ID","Activity Date","Activity Name","Activity Type","Activity Description","Activity Gear","Distance"',
-      '"100","Oct 12, 2023, 6:45:12 AM","Loop","Run","With [strava://athletes/42/0]Alex","Daily trainers","5"',
-      '"200","Nov 2, 2023, 7:00:00 AM","Spin","Ride","With [strava://athletes/42/0]Alex and [strava://athletes/7/1]Sam","Road bike","20"',
+      '"100","Oct 12, 2023, 6:45:12 AM","Loop","Run","With [strava://athletes/42/4]Alex","Daily trainers","5"',
+      '"200","Nov 2, 2023, 7:00:00 AM","Spin","Ride","With [strava://athletes/42/4]Alex and [strava://athletes/7/3]Sam","Road bike","20"',
     ].join("\n");
     const mediaReactions = ["Reaction Type", ...Array.from({ length: 9 }, () => "Kudos")].join(
       "\n",

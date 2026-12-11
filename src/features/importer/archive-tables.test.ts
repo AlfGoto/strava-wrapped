@@ -36,6 +36,16 @@ describe("readGearTypes", () => {
     });
   });
 
+  it("falls back to brand and model when the shoe name is empty", () => {
+    const shoes = ["Shoe Name,Shoe Brand,Shoe Model", ",Acme,Flow", " ,Nike, Pegasus "].join(
+      "\n",
+    );
+    expect(readGearTypes(shoes, undefined)).toEqual({
+      "Acme Flow": "shoe",
+      "Nike Pegasus": "shoe",
+    });
+  });
+
   it("returns an empty catalog when both files are missing", () => {
     expect(readGearTypes(undefined, undefined)).toEqual({});
   });

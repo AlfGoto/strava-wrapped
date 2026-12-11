@@ -1,3 +1,38 @@
+export function normalizeLabel(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function headerIndexes(headers: readonly string[], aliases: readonly string[]): number[] {
+  const wanted = new Set(aliases.map((alias) => normalizeLabel(alias)));
+  const indexes: number[] = [];
+  headers.forEach((header, index) => {
+    if (wanted.has(normalizeLabel(header))) {
+      indexes.push(index);
+    }
+  });
+  return indexes;
+}
+
+export function firstFilled(row: readonly string[], indexes: readonly number[]): string {
+  for (const index of indexes) {
+    const value = row[index];
+    if (value !== undefined && value.trim() !== "") {
+      return value;
+    }
+  }
+  return "";
+}
+
+export function optionalText(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
 export function parseCsv(text: string): string[][] {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const rows: string[][] = [];
