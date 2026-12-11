@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #16131f;
+  --color-foreground: #f6f0e8;
+  --color-muted: #a39b92;
+  --color-surface: #221d2e;
+  --color-line: #3a3348;
+  --color-strava: #fc4c02;
+  --color-magenta: #ff2d6a;
+  --color-coral: #ff6b4a;
+  --color-lime: #c8f542;
+  --color-cyan: #3ee8ff;
+}
