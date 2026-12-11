@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import type { ChangeEvent, DragEvent } from "react";
-import { formatFileSize } from "@/features/importer/validate-archive-file";
+import { formatFileSize } from "@/lib/utils/format-file-size";
 import { useImportStore } from "@/stores/import-store";
 
 export default function ImportPage() {
   const status = useImportStore((state) => state.status);
-  const file = useImportStore((state) => state.file);
-  const progress = useImportStore((state) => state.progress);
-  const error = useImportStore((state) => state.error);
+  const file = useImportStore((state) =>
+    state.status === "selected" ? state.file : undefined,
+  );
+  const message = useImportStore((state) =>
+    state.status === "error" ? state.message : undefined,
+  );
   const selectFile = useImportStore((state) => state.selectFile);
   const reset = useImportStore((state) => state.reset);
 
@@ -29,12 +32,16 @@ export default function ImportPage() {
     }
   };
 
-  const onDragOver = (event: DragEvent<HTMLLabelElement>) => {
+  const preventBrowserFileOpen = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
   };
 
   return (
-    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
+    <div
+      className="relative flex min-h-full flex-1 flex-col overflow-hidden"
+      onDragOver={preventBrowserFileOpen}
+      onDrop={preventBrowserFileOpen}
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute -top-16 right-[-25%] h-72 w-72 rounded-full bg-magenta/30 blur-3xl"
@@ -59,19 +66,21 @@ export default function ImportPage() {
             </span>
           </h1>
           <p className="text-base leading-relaxed text-muted">
-            One archive. Your whole year. Analysis stays in this tab.
+            One archive. Your whole Strava history. Analysis stays in this tab.
           </p>
         </div>
 
         <ol className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/80 p-5 text-sm leading-relaxed text-muted">
           <li>
             <span className="font-semibold text-foreground">1. </span>
-            Strava: Settings → My Account → Download your account → Get
-            Started → Request download.
+            On the <span className="text-foreground">strava.com</span> website
+            — not in the Strava mobile app: Settings → My Account → Download
+            your account → Get Started → Request download.
           </li>
           <li>
             <span className="font-semibold text-foreground">2. </span>
-            When the email lands, download the archive.
+            The email with the download link can take a few hours. When it
+            arrives, download the archive.
           </li>
           <li>
             <span className="font-semibold text-foreground">3. </span>
@@ -89,7 +98,9 @@ export default function ImportPage() {
         <label
           htmlFor="strava-export"
           onDrop={onDrop}
-          onDragOver={onDragOver}
+          onDragOver={(event) => {
+            event.preventDefault();
+          }}
           className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/60 px-5 py-8 text-center transition hover:border-strava focus-within:border-lime"
         >
           <input
@@ -97,7 +108,6 @@ export default function ImportPage() {
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
             className="sr-only"
-            disabled={status === "processing"}
             onChange={onFileInputChange}
           />
           {status === "idle" ? (
@@ -110,7 +120,7 @@ export default function ImportPage() {
               </p>
             </>
           ) : null}
-          {status === "selected" && file ? (
+          {file ? (
             <>
               <p className="text-lg font-semibold text-foreground">
                 {file.name}
@@ -119,40 +129,12 @@ export default function ImportPage() {
               <p className="text-sm text-muted">Tap to choose another file.</p>
             </>
           ) : null}
-          {status === "processing" ? (
-            <div className="flex w-full max-w-xs flex-col gap-3">
-              <p className="text-lg font-semibold text-foreground">
-                Reading your export…
-              </p>
-              <div
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-                aria-label="Import progress"
-                className="h-2 overflow-hidden rounded-full bg-line"
-              >
-                <div
-                  className="h-full rounded-full bg-linear-to-r from-strava to-lime"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              <p className="text-sm text-muted">{progress}%</p>
-            </div>
-          ) : null}
           {status === "error" ? (
-            <>
-              <p className="text-lg font-semibold text-magenta">
-                {error ?? "Something went wrong with that file."}
-              </p>
-              <p className="text-sm text-muted">
-                Choose a non-empty Strava export .zip.
-              </p>
-            </>
+            <p className="text-lg font-semibold text-magenta">{message}</p>
           ) : null}
         </label>
 
-        {status === "selected" && file ? (
+        {file ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-cyan">
               ZIP analysis lands in the next step. Nothing is parsed yet.

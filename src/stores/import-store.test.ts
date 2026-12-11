@@ -9,9 +9,8 @@ describe("import-store", () => {
   it("starts idle", () => {
     const state = useImportStore.getState();
     expect(state.status).toBe("idle");
-    expect(state.file).toBeNull();
-    expect(state.progress).toBe(0);
-    expect(state.error).toBeNull();
+    expect("file" in state).toBe(false);
+    expect("message" in state).toBe(false);
   });
 
   it("selectFile moves to selected for a valid zip", () => {
@@ -21,9 +20,9 @@ describe("import-store", () => {
     useImportStore.getState().selectFile(file);
     const state = useImportStore.getState();
     expect(state.status).toBe("selected");
-    expect(state.file).toBe(file);
-    expect(state.progress).toBe(0);
-    expect(state.error).toBeNull();
+    if (state.status === "selected") {
+      expect(state.file).toBe(file);
+    }
   });
 
   it("selectFile moves to error for a non-zip file", () => {
@@ -31,10 +30,12 @@ describe("import-store", () => {
     useImportStore.getState().selectFile(file);
     const state = useImportStore.getState();
     expect(state.status).toBe("error");
-    expect(state.file).toBeNull();
-    expect(state.error).toBe(
-      "Only a .zip file works. Drop the archive as downloaded — do not unzip it.",
-    );
+    expect("file" in state).toBe(false);
+    if (state.status === "error") {
+      expect(state.message).toBe(
+        "Only a .zip file works. Drop the archive as downloaded — do not unzip it.",
+      );
+    }
   });
 
   it("selectFile moves to error for an empty file", () => {
@@ -42,25 +43,12 @@ describe("import-store", () => {
     useImportStore.getState().selectFile(file);
     const state = useImportStore.getState();
     expect(state.status).toBe("error");
-    expect(state.file).toBeNull();
-    expect(state.error).toBe(
-      "This file is empty. Choose your Strava export .zip.",
-    );
-  });
-
-  it("setProgress moves to processing", () => {
-    useImportStore.getState().setProgress(42);
-    const state = useImportStore.getState();
-    expect(state.status).toBe("processing");
-    expect(state.progress).toBe(42);
-    expect(state.error).toBeNull();
-  });
-
-  it("setError moves to error", () => {
-    useImportStore.getState().setError("Could not read the archive.");
-    const state = useImportStore.getState();
-    expect(state.status).toBe("error");
-    expect(state.error).toBe("Could not read the archive.");
+    expect("file" in state).toBe(false);
+    if (state.status === "error") {
+      expect(state.message).toBe(
+        "This file is empty. Choose your Strava export .zip.",
+      );
+    }
   });
 
   it("reset returns to idle", () => {
@@ -68,12 +56,10 @@ describe("import-store", () => {
       type: "application/zip",
     });
     useImportStore.getState().selectFile(file);
-    useImportStore.getState().setProgress(10);
     useImportStore.getState().reset();
     const state = useImportStore.getState();
     expect(state.status).toBe("idle");
-    expect(state.file).toBeNull();
-    expect(state.progress).toBe(0);
-    expect(state.error).toBeNull();
+    expect("file" in state).toBe(false);
+    expect("message" in state).toBe(false);
   });
 });

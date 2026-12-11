@@ -21,7 +21,7 @@ export default function Home() {
           Strava Wrapped
         </p>
         <h1 className="text-5xl font-extrabold leading-[0.95] tracking-tight text-foreground sm:text-7xl">
-          Your year,
+          Your all-time,
           <br />
           <span className="bg-linear-to-r from-strava via-coral to-magenta bg-clip-text text-transparent">
             in motion.

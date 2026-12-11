@@ -1,41 +1,37 @@
-"use client";
-
 import { create } from "zustand";
 import { validateArchiveFile } from "@/features/importer/validate-archive-file";
 
-export type ImportStatus = "idle" | "selected" | "processing" | "error";
+type ImportState =
+  | { status: "idle" }
+  | { status: "selected"; file: File }
+  | { status: "error"; message: string };
 
-type ImportStore = {
-  status: ImportStatus;
-  file: File | null;
-  progress: number;
-  error: string | null;
+type ImportActions = {
   selectFile: (file: File) => void;
-  setProgress: (progress: number) => void;
-  setError: (message: string) => void;
   reset: () => void;
 };
 
-export const useImportStore = create<ImportStore>((set) => ({
-  status: "idle",
-  file: null,
-  progress: 0,
-  error: null,
-  selectFile: (file) => {
-    const message = validateArchiveFile(file);
-    if (message) {
-      set({ status: "error", file: null, progress: 0, error: message });
-      return;
-    }
-    set({ status: "selected", file, progress: 0, error: null });
-  },
-  setProgress: (progress) => {
-    set({ status: "processing", progress, error: null });
-  },
-  setError: (message) => {
-    set({ status: "error", error: message });
-  },
-  reset: () => {
-    set({ status: "idle", file: null, progress: 0, error: null });
-  },
-}));
+export const useImportStore = create<ImportState & ImportActions>(
+  (set, get) => ({
+    status: "idle",
+    selectFile: (file) => {
+      const actions = { selectFile: get().selectFile, reset: get().reset };
+      const message = validateArchiveFile(file);
+      if (message) {
+        set({ status: "error", message, ...actions }, true);
+        return;
+      }
+      set({ status: "selected", file, ...actions }, true);
+    },
+    reset: () => {
+      set(
+        {
+          status: "idle",
+          selectFile: get().selectFile,
+          reset: get().reset,
+        },
+        true,
+      );
+    },
+  }),
+);
