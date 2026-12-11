@@ -19,10 +19,8 @@ import type { WrappedSummary } from "@/lib/types/wrapped";
 
 export function WrappedShell({
   summary,
-  isExampleData,
 }: {
   summary: WrappedSummary;
-  isExampleData: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -181,12 +179,6 @@ export function WrappedShell({
           ×
         </Link>
       </div>
-
-      {isExampleData ? (
-        <p className="relative z-20 px-4 pt-3 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted sm:px-6">
-          Example data
-        </p>
-      ) : null}
 
       <div
         className="relative z-10 min-h-0 flex-1 touch-none"

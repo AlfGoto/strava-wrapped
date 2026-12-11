@@ -11,10 +11,5 @@ export default function WrappedPage() {
     return <EmptyWrapped />;
   }
 
-  return (
-    <WrappedShell
-      summary={view.summary}
-      isExampleData={view.isExampleData}
-    />
-  );
+  return <WrappedShell summary={view.summary} />;
 }
