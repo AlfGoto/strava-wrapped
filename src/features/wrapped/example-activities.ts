@@ -1,5 +1,55 @@
 import { trackLengthMeters } from "@/features/geography/geo";
 import type { NormalizedActivity, SportType } from "@/lib/schemas/activity";
+import type { CommunityTotals } from "@/lib/types/wrapped";
+
+const CREW_BY_SLOT: ({ athleteId: string; name: string }[] | undefined)[] = [
+  [
+    { athleteId: "91001", name: "Alex" },
+    { athleteId: "91002", name: "Sam" },
+  ],
+  [{ athleteId: "91001", name: "Alex" }],
+  [{ athleteId: "91003", name: "Morgan" }],
+  undefined,
+];
+
+export const EXAMPLE_GEAR_TYPES: Readonly<Record<string, "shoe" | "bike">> = {
+  "Daily trainers": "shoe",
+  "Race flats": "shoe",
+  "Hiking boots": "shoe",
+  "Road bike": "bike",
+  "Town bike": "bike",
+};
+
+export const EXAMPLE_COMMUNITY: CommunityTotals = {
+  kudosGiven: 186,
+  likesGiven: 24,
+  commentsWritten: 53,
+};
+
+function gearNameFor(sportType: SportType, startDate: string, ordinal: number): string {
+  if (sportType === "running" && ordinal % 40 === 0) {
+    return "Race flats";
+  }
+  if (sportType === "cycling") {
+    if (startDate.slice(5, 7) === "06") {
+      return "Town bike";
+    }
+    return "Road bike";
+  }
+  if (sportType === "hiking") {
+    return "Hiking boots";
+  }
+  return "Daily trainers";
+}
+
+function withExampleSocial(activity: NormalizedActivity, ordinal: number): NormalizedActivity {
+  const gearName = gearNameFor(activity.sportType, activity.startDate, ordinal);
+  const mentions = CREW_BY_SLOT[ordinal % 4];
+  if (mentions === undefined) {
+    return { ...activity, gearName };
+  }
+  return { ...activity, gearName, mentions };
+}
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -34,15 +84,20 @@ function pushActivity(
   movingTimeSeconds: number,
   elevationGainMeters: number,
 ): void {
-  activities.push({
-    id: `example-${activities.length + 1}`,
-    name: `Example ${sportType}`,
-    sportType,
-    startDate,
-    distanceMeters,
-    movingTimeSeconds,
-    elevationGainMeters,
-  });
+  activities.push(
+    withExampleSocial(
+      {
+        id: `example-${activities.length + 1}`,
+        name: `Example ${sportType}`,
+        sportType,
+        startDate,
+        distanceMeters,
+        movingTimeSeconds,
+        elevationGainMeters,
+      },
+      activities.length,
+    ),
+  );
 }
 
 function buildExampleActivities(): NormalizedActivity[] {
@@ -228,16 +283,21 @@ function pushTracked(
   track: { lat: number; lon: number }[],
 ): void {
   const distanceMeters = Math.round(trackLengthMeters(track));
-  activities.push({
-    id: `example-${activities.length + 1}`,
-    name: `Example ${sportType}`,
-    sportType,
-    startDate,
-    distanceMeters,
-    movingTimeSeconds: Math.max(1, Math.round(distanceMeters / 3)),
-    elevationGainMeters,
-    gpsTrack: track,
-  });
+  activities.push(
+    withExampleSocial(
+      {
+        id: `example-${activities.length + 1}`,
+        name: `Example ${sportType}`,
+        sportType,
+        startDate,
+        distanceMeters,
+        movingTimeSeconds: Math.max(1, Math.round(distanceMeters / 3)),
+        elevationGainMeters,
+        gpsTrack: track,
+      },
+      activities.length,
+    ),
+  );
 }
 
 export const EXAMPLE_ACTIVITIES = buildExampleActivities();

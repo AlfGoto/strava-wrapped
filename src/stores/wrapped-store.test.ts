@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { EXAMPLE_ACTIVITIES } from "@/features/wrapped/example-activities";
+import {
+  EXAMPLE_ACTIVITIES,
+  EXAMPLE_COMMUNITY,
+  EXAMPLE_GEAR_TYPES,
+} from "@/features/wrapped/example-activities";
 import { generateWrapped } from "@/features/statistics/generate-wrapped";
 import { useWrappedStore } from "./wrapped-store";
 
@@ -23,9 +27,18 @@ describe("wrapped-store", () => {
     }
     expect(view.isExampleData).toBe(true);
     expect(view.summary).toEqual(
-      generateWrapped({ activities: EXAMPLE_ACTIVITIES }),
+      generateWrapped({
+        activities: EXAMPLE_ACTIVITIES,
+        community: EXAMPLE_COMMUNITY,
+        gearTypes: EXAMPLE_GEAR_TYPES,
+      }),
     );
     expect(view.summary.totals.activityCount).toBe(EXAMPLE_ACTIVITIES.length);
+    expect(view.summary.gear?.ranking.length).toBeGreaterThan(1);
+    expect(view.summary.social?.crew.map((mate) => mate.name)).toEqual(
+      expect.arrayContaining(["Alex", "Sam", "Morgan"]),
+    );
+    expect(view.summary.social?.kudosGiven).toBe(EXAMPLE_COMMUNITY.kudosGiven);
     expect(view.summary.insights.length).toBeGreaterThan(0);
   });
 

@@ -69,6 +69,33 @@ function optionalMetric(raw: string): number | undefined {
   return value;
 }
 
+function mentionsFromDescription(
+  description: string,
+): { athleteId: string; name: string }[] | undefined {
+  if (!description.includes("[strava://athletes/")) {
+    return undefined;
+  }
+  const found = new Map<string, string>();
+  const pattern =
+    /\[strava:\/\/athletes\/(\d+)\/\d+\](\p{Lu}[\p{L}\p{M}'’\-]*(?:[ \u00A0]+\p{Lu}[\p{L}\p{M}'’\-]*)*)/gu;
+  for (const match of description.matchAll(pattern)) {
+    const athleteId = match[1];
+    const name = match[2];
+    if (athleteId === undefined || name === undefined || found.has(athleteId)) {
+      continue;
+    }
+    found.set(athleteId, name);
+  }
+  if (found.size === 0) {
+    return undefined;
+  }
+  const mentions: { athleteId: string; name: string }[] = [];
+  for (const [athleteId, name] of found) {
+    mentions.push({ athleteId, name });
+  }
+  return mentions;
+}
+
 function sportTypeFromLabel(label: string): SportType {
   const key = normalizeLabel(label);
   if (
@@ -136,6 +163,10 @@ export function parseActivitiesCsv(text: string): {
   }
 
   const nameIndexes = headerIndexes(header, ["Activity Name", "Nom de l'activité"]);
+  const descriptionIndexes = headerIndexes(header, [
+    "Activity Description",
+    "Description de l'activité",
+  ]);
   const typeIndexes = headerIndexes(header, ["Activity Type", "Type d'activité"]);
   const elapsedIndexes = headerIndexes(header, ["Elapsed Time", "Temps écoulé"]);
   const distanceIndexes = headerIndexes(header, ["Distance"]);
@@ -174,6 +205,8 @@ export function parseActivitiesCsv(text: string): {
     }
 
     const maxHrPrimary = occurrence(row, maxHrIndexes, 1);
+    const gearName = optionalText(firstFilled(row, gearIndexes));
+    const mentions = mentionsFromDescription(firstFilled(row, descriptionIndexes));
     const activity = {
       id,
       sportType: sportTypeFromLabel(firstFilled(row, typeIndexes)),
@@ -191,7 +224,9 @@ export function parseActivitiesCsv(text: string): {
       ),
       averagePowerWatts: optionalMetric(firstFilled(row, wattsIndexes)),
       calories: optionalMetric(firstFilled(row, calorieIndexes)),
-      equipment: optionalText(firstFilled(row, gearIndexes)),
+      equipment: gearName,
+      gearName,
+      mentions,
     };
     const parsed = normalizedActivitySchema.safeParse(activity);
     if (!parsed.success) {

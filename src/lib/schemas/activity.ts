@@ -52,6 +52,15 @@ export const normalizedActivitySchema = z.object({
   calories: nonNegative.optional(),
   temperatureCelsius: z.number().finite().optional(),
   equipment: z.string().optional(),
+  gearName: z.string().min(1).optional(),
+  mentions: z
+    .array(
+      z.object({
+        athleteId: z.string().min(1),
+        name: z.string().min(1),
+      }),
+    )
+    .optional(),
   gpsTrack: z.array(gpsPointSchema).optional(),
 });
 

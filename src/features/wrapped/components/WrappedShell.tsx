@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ClimbingStory } from "@/features/wrapped/stories/ClimbingStory";
 import { ConsistencyStory } from "@/features/wrapped/stories/ConsistencyStory";
 import { FavoriteSportStory } from "@/features/wrapped/stories/FavoriteSportStory";
+import { GearStory } from "@/features/wrapped/stories/GearStory";
 import { HeatmapStory } from "@/features/wrapped/stories/HeatmapStory";
 import { OverviewStory } from "@/features/wrapped/stories/OverviewStory";
 import { PersonalityStory } from "@/features/wrapped/stories/PersonalityStory";
@@ -13,6 +14,7 @@ import { RecapStory } from "@/features/wrapped/stories/RecapStory";
 import { RecordsStory } from "@/features/wrapped/stories/RecordsStory";
 import { RhythmStory } from "@/features/wrapped/stories/RhythmStory";
 import { SignatureRouteStory } from "@/features/wrapped/stories/SignatureRouteStory";
+import { SocialStory } from "@/features/wrapped/stories/SocialStory";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 
 export function WrappedShell({
@@ -43,6 +45,14 @@ export function WrappedShell({
   stories.push(
     <ClimbingStory key="climbing" summary={summary} />,
     <RhythmStory key="rhythm" summary={summary} />,
+  );
+  if (summary.gear !== undefined) {
+    stories.push(<GearStory key="gear" summary={summary} />);
+  }
+  if (summary.social !== undefined) {
+    stories.push(<SocialStory key="social" summary={summary} />);
+  }
+  stories.push(
     <RecapStory
       key="recap"
       summary={summary}

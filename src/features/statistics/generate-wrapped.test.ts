@@ -119,6 +119,31 @@ describe("generateWrapped", () => {
     expect(summary.geography?.regionCount).toBe(1);
   });
 
+  it("attaches gear and social only when there is something to show", () => {
+    const withBoth = generateWrapped({
+      activities: [
+        makeActivity("run", "2024-05-06T12:00:00Z", "running", {
+          gearName: "Daily",
+          distanceMeters: 5000,
+          mentions: [{ athleteId: "1", name: "Alex" }],
+        }),
+      ],
+      gearTypes: { Daily: "shoe" },
+      community: { kudosGiven: 4, likesGiven: 1, commentsWritten: 2 },
+    });
+    expect(withBoth.gear?.ranking[0]).toMatchObject({ name: "Daily", kind: "shoe" });
+    expect(withBoth.social?.crew[0]?.name).toBe("Alex");
+    expect(withBoth.social?.kudosGiven).toBe(4);
+
+    const empty = generateWrapped({
+      activities: [makeActivity("ghost", "2024-05-06T12:00:00Z", "other")],
+      community: { kudosGiven: 0, likesGiven: 0, commentsWritten: 0 },
+      gearTypes: {},
+    });
+    expect(empty.gear).toBeUndefined();
+    expect(empty.social).toBeUndefined();
+  });
+
   it("returns a stable empty summary", () => {
     const summary = generateWrapped({ activities: [] });
     expect(summary.totals.activityCount).toBe(0);
