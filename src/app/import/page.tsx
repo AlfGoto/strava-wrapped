@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ChangeEvent, type DragEvent } from "react";
 import { runImportWorker } from "@/features/importer/run-import-worker";
-import { ExampleDataButton } from "@/features/wrapped/components/ExampleDataButton";
 import { formatFileSize } from "@/lib/utils/format-file-size";
 import { useImportStore } from "@/stores/import-store";
 import { useWrappedStore } from "@/stores/wrapped-store";
@@ -251,8 +250,6 @@ export default function ImportPage() {
             Cancel
           </button>
         ) : null}
-
-        <ExampleDataButton />
       </main>
     </div>
   );

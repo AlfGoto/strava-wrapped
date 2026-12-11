@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ExampleDataButton } from "./ExampleDataButton";
 
 export function EmptyWrapped() {
   return (
@@ -25,7 +24,6 @@ export function EmptyWrapped() {
         >
           Import your export
         </Link>
-        <ExampleDataButton />
       </main>
     </div>
   );
