@@ -48,7 +48,7 @@ export function HeatmapStory({ summary }: { summary: WrappedSummary }) {
   const farthest = formatDistanceKm(geography.farthestActivity.distanceKm * 1000);
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-2 overflow-hidden px-4 pb-3 pt-2 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
       <div className="shrink-0">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-strava">
           Territories
@@ -83,7 +83,7 @@ export function HeatmapStory({ summary }: { summary: WrappedSummary }) {
       >
         <StoryMap tracks={tracks} bounds={selected} />
       </div>
-      <div className="flex shrink-0 gap-1.5 overflow-hidden">
+      <div className="flex shrink-0 flex-wrap gap-1.5">
         <RegionPill
           label="Home"
           pressed={focus.kind === "home"}
@@ -121,7 +121,7 @@ function RegionPill({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`min-w-0 flex-1 truncate rounded-full border px-2 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] ${
+      className={`shrink-0 rounded-full border px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.08em] ${
         pressed
           ? "border-lime bg-lime/15 text-lime"
           : "border-line bg-surface/60 text-muted"

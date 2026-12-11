@@ -43,7 +43,14 @@ export function WrappedShell({
   stories.push(
     <ClimbingStory key="climbing" summary={summary} />,
     <RhythmStory key="rhythm" summary={summary} />,
-    <RecapStory key="recap" summary={summary} />,
+    <RecapStory
+      key="recap"
+      summary={summary}
+      onReplay={() => {
+        setDirection(-1);
+        setIndex(0);
+      }}
+    />,
   );
   const storyCount = stories.length;
   const activeIndex = index >= storyCount ? storyCount - 1 : index;
