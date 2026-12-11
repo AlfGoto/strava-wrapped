@@ -99,6 +99,24 @@ describe("generateWrapped", () => {
     expect(summary.comparisons.totalElevationGainMeters).toBeUndefined();
     expect(summary.records.longestDuration).toBeUndefined();
     expect(summary.records.biggestElevationGain).toBeUndefined();
+    expect(summary.geography).toBeUndefined();
+  });
+
+  it("attaches geography only when a gps trace exists", () => {
+    const summary = generateWrapped({
+      activities: [
+        makeActivity("run", "2024-05-06T12:00:00Z", "running", {
+          gpsTrack: [
+            { lat: 48.85, lon: 2.35 },
+            { lat: 48.86, lon: 2.36 },
+          ],
+        }),
+      ],
+    });
+    expect(summary.geography?.home.activityCount).toBe(1);
+    expect(summary.geography?.signatureRoute).toBeUndefined();
+    expect(summary.geography?.favoritePlace.passCount).toBe(1);
+    expect(summary.geography?.regionCount).toBe(1);
   });
 
   it("returns a stable empty summary", () => {
@@ -108,6 +126,7 @@ describe("generateWrapped", () => {
     expect(summary.yearly).toEqual({ years: [] });
     expect(summary.insights).toEqual([]);
     expect(summary.comparisons.peakEquivalents).toEqual([]);
+    expect(summary.geography).toBeUndefined();
     expect(generateWrapped({ activities: [] })).toEqual(summary);
   });
 });

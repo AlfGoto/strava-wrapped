@@ -2,18 +2,18 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ClimbingStory } from "@/features/wrapped/stories/ClimbingStory";
 import { ConsistencyStory } from "@/features/wrapped/stories/ConsistencyStory";
 import { FavoriteSportStory } from "@/features/wrapped/stories/FavoriteSportStory";
+import { HeatmapStory } from "@/features/wrapped/stories/HeatmapStory";
 import { OverviewStory } from "@/features/wrapped/stories/OverviewStory";
 import { PersonalityStory } from "@/features/wrapped/stories/PersonalityStory";
 import { RecapStory } from "@/features/wrapped/stories/RecapStory";
 import { RecordsStory } from "@/features/wrapped/stories/RecordsStory";
 import { RhythmStory } from "@/features/wrapped/stories/RhythmStory";
+import { SignatureRouteStory } from "@/features/wrapped/stories/SignatureRouteStory";
 import type { WrappedSummary } from "@/lib/types/wrapped";
-
-const STORY_COUNT = 8;
 
 export function WrappedShell({
   summary,
@@ -27,22 +27,42 @@ export function WrappedShell({
   const [direction, setDirection] = useState(1);
   const pointerStart = useRef<{ x: number; y: number } | undefined>(undefined);
   const didSwipe = useRef(false);
+  const stories: ReactNode[] = [
+    <OverviewStory key="overview" summary={summary} />,
+    <FavoriteSportStory key="sport" summary={summary} />,
+    <ConsistencyStory key="consistency" summary={summary} />,
+    <PersonalityStory key="personality" summary={summary} />,
+    <RecordsStory key="records" summary={summary} />,
+  ];
+  if (summary.geography !== undefined) {
+    stories.push(
+      <HeatmapStory key="heatmap" summary={summary} />,
+      <SignatureRouteStory key="signature" summary={summary} />,
+    );
+  }
+  stories.push(
+    <ClimbingStory key="climbing" summary={summary} />,
+    <RhythmStory key="rhythm" summary={summary} />,
+    <RecapStory key="recap" summary={summary} />,
+  );
+  const storyCount = stories.length;
+  const activeIndex = index >= storyCount ? storyCount - 1 : index;
 
   const goTo = useCallback((nextIndex: number, nextDirection: number) => {
-    if (nextIndex < 0 || nextIndex >= STORY_COUNT || nextIndex === index) {
+    if (nextIndex < 0 || nextIndex >= storyCount || nextIndex === activeIndex) {
       return;
     }
     setDirection(nextDirection);
     setIndex(nextIndex);
-  }, [index]);
+  }, [activeIndex, storyCount]);
 
   const goNext = useCallback(() => {
-    goTo(index + 1, 1);
-  }, [goTo, index]);
+    goTo(activeIndex + 1, 1);
+  }, [activeIndex, goTo]);
 
   const goPrev = useCallback(() => {
-    goTo(index - 1, -1);
-  }, [goTo, index]);
+    goTo(activeIndex - 1, -1);
+  }, [activeIndex, goTo]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -85,14 +105,14 @@ export function WrappedShell({
       />
 
       <div className="relative z-20 flex items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        {Array.from({ length: STORY_COUNT }, (_, storyIndex) => (
+        {Array.from({ length: storyCount }, (_, storyIndex) => (
           <div
             key={storyIndex}
             className="h-1 flex-1 overflow-hidden rounded-full bg-line"
           >
             <div
               className={`h-full rounded-full ${
-                storyIndex <= index ? "bg-lime" : "bg-transparent"
+                storyIndex <= activeIndex ? "bg-lime" : "bg-transparent"
               }`}
             />
           </div>
@@ -164,7 +184,7 @@ export function WrappedShell({
       >
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
-            key={index}
+            key={activeIndex}
             className="h-full min-h-0"
             custom={direction}
             initial={
@@ -174,14 +194,7 @@ export function WrappedShell({
             exit={reduceMotion ? undefined : { opacity: 0, x: direction * -offset }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
           >
-            {index === 0 ? <OverviewStory summary={summary} /> : null}
-            {index === 1 ? <FavoriteSportStory summary={summary} /> : null}
-            {index === 2 ? <ConsistencyStory summary={summary} /> : null}
-            {index === 3 ? <PersonalityStory summary={summary} /> : null}
-            {index === 4 ? <RecordsStory summary={summary} /> : null}
-            {index === 5 ? <ClimbingStory summary={summary} /> : null}
-            {index === 6 ? <RhythmStory summary={summary} /> : null}
-            {index === 7 ? <RecapStory summary={summary} /> : null}
+            {stories[activeIndex] ?? null}
           </motion.div>
         </AnimatePresence>
       </div>

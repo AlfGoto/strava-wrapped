@@ -12,3 +12,24 @@
   --color-lime: #c8f542;
   --color-cyan: #3ee8ff;
 }
+
+.story-map .maplibregl-ctrl-attrib {
+  font-size: 9px;
+  line-height: 1.2;
+  background: rgb(22 19 31 / 72%);
+}
+
+.story-map .maplibregl-ctrl-bottom-left,
+.story-map .maplibregl-ctrl-bottom-right {
+  max-width: 46%;
+}
+
+.story-map .map-sketch,
+.story-map .map-fallback-note {
+  display: none;
+}
+
+.story-map[data-map-state="fallback"] .map-sketch,
+.story-map[data-map-state="fallback"] .map-fallback-note {
+  display: block;
+}
