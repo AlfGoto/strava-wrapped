@@ -73,7 +73,8 @@ export default function ImportPage() {
     }
     void state.file.arrayBuffer().then(
       (bytes) => {
-        if (useImportStore.getState().status !== "selected") {
+        const current = useImportStore.getState();
+        if (current.status !== "selected" || current.file !== state.file) {
           return;
         }
         beginProcessing();
@@ -92,7 +93,8 @@ export default function ImportPage() {
         }).cancel;
       },
       () => {
-        if (useImportStore.getState().status !== "selected") {
+        const current = useImportStore.getState();
+        if (current.status !== "selected" || current.file !== state.file) {
           return;
         }
         fail("This zip could not be read.");
