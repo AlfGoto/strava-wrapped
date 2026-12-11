@@ -11,7 +11,7 @@ const WEIGHT: Record<MapLineTone, readonly number[]> = {
 
 export function lineWeightForZoom(tone: MapLineTone, zoom: number): number {
   const weights = WEIGHT[tone];
-  if (zoom <= STOPS[0]) {
+  if (!Number.isFinite(zoom) || zoom <= STOPS[0]) {
     return weights[0];
   }
   if (zoom >= STOPS[3]) {

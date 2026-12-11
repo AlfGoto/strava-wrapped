@@ -18,6 +18,12 @@ describe("lineWeightForZoom", () => {
     expect(lineWeightForZoom("hot", 17)).toBeCloseTo(1.225);
   });
 
+  it("returns the first stop when zoom is not finite", () => {
+    expect(lineWeightForZoom("heat", Number.NaN)).toBe(2.8);
+    expect(lineWeightForZoom("heat", Number.POSITIVE_INFINITY)).toBe(2.8);
+    expect(lineWeightForZoom("heat", Number.NEGATIVE_INFINITY)).toBe(2.8);
+  });
+
   it("keeps hot thicker than dim and halo thicker than heat at every stop", () => {
     for (const zoom of [10, 13, 16, 18]) {
       expect(lineWeightForZoom("hot", zoom)).toBeGreaterThan(

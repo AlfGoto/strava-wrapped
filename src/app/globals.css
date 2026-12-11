@@ -15,111 +15,16 @@
 
 .story-map .leaflet-container {
   background: #16131f;
-  height: 100%;
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-  outline: none;
-  font: inherit;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.story-map .leaflet-pane,
-.story-map .leaflet-map-pane,
-.story-map .leaflet-tile,
-.story-map .leaflet-tile-container,
-.story-map .leaflet-overlay-pane,
-.story-map .leaflet-pane > canvas,
-.story-map .leaflet-zoom-box,
-.story-map .leaflet-image-layer,
-.story-map .leaflet-layer {
-  position: absolute;
-  left: 0;
-  top: 0;
-}
-
-.story-map .leaflet-map-pane {
-  z-index: 1;
+.story-map .leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
 }
 
 .story-map .leaflet-tile-pane {
-  z-index: 2;
-}
-
-.story-map .leaflet-overlay-pane {
-  z-index: 4;
-}
-
-.story-map .leaflet-tooltip-pane {
-  z-index: 6;
-}
-
-.story-map .leaflet-marker-pane {
-  z-index: 6;
-}
-
-.story-map .leaflet-shadow-pane,
-.story-map .leaflet-popup-pane {
-  z-index: 7;
-}
-
-.story-map .leaflet-map-pane canvas {
-  z-index: 1;
-}
-
-.story-map .leaflet-tile {
-  filter: inherit;
-  visibility: hidden;
-}
-
-.story-map .leaflet-tile-loaded {
-  visibility: inherit;
-}
-
-.story-map .leaflet-zoom-animated {
-  transform-origin: 0 0;
-}
-
-.story-map .leaflet-container .leaflet-control {
-  float: left;
-  clear: both;
-  pointer-events: auto;
-}
-
-.story-map .leaflet-top,
-.story-map .leaflet-bottom {
-  position: absolute;
-  z-index: 1000;
-  pointer-events: none;
-}
-
-.story-map .leaflet-top {
-  top: 0;
-}
-
-.story-map .leaflet-right {
-  right: 0;
-}
-
-.story-map .leaflet-bottom {
-  bottom: 0;
-}
-
-.story-map .leaflet-left {
-  left: 0;
-}
-
-.story-map .leaflet-right .leaflet-control {
-  float: right;
-  margin-right: 8px;
-}
-
-.story-map .leaflet-top .leaflet-control {
-  margin-top: 8px;
-}
-
-.story-map .leaflet-bottom .leaflet-control {
-  margin-bottom: 8px;
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(94%)
+    saturate(35%);
 }
 
 .story-map .leaflet-bar {
@@ -129,15 +34,8 @@
 }
 
 .story-map .leaflet-bar a {
-  display: block;
-  width: 26px;
-  height: 26px;
-  line-height: 26px;
-  text-align: center;
-  text-decoration: none;
   background: rgb(22 19 31 / 78%);
   color: #f6f0e8;
-  font-size: 16px;
 }
 
 .story-map .leaflet-bar a:hover,
@@ -149,7 +47,6 @@
 .story-map .leaflet-bar a.leaflet-disabled {
   color: #a39b92;
   opacity: 0.4;
-  cursor: default;
 }
 
 .story-map .leaflet-control-attribution {

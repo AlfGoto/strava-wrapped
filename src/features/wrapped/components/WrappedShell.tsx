@@ -92,7 +92,18 @@ export function WrappedShell({
       ) {
         return;
       }
-      if (event.key === "ArrowRight" || event.key === " ") {
+      if (event.key === " ") {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("button, a")
+        ) {
+          return;
+        }
+        event.preventDefault();
+        goNext();
+        return;
+      }
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         goNext();
         return;

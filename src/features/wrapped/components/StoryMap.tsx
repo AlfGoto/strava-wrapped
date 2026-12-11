@@ -1,5 +1,7 @@
 "use client";
 
+import "leaflet/dist/leaflet.css";
+
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import type { GeoBounds, LatLon } from "@/features/geography";
@@ -8,7 +10,7 @@ import {
   type MapLineTone,
 } from "@/features/wrapped/lib/map-line-weight";
 
-type TrackTone = "heat" | "dim" | "hot";
+type TrackTone = Exclude<MapLineTone, "halo">;
 
 export type StoryMapTrack = {
   activityId: string;
@@ -16,10 +18,19 @@ export type StoryMapTrack = {
   tone: TrackTone;
 };
 
-const LINE_PAINT: Record<TrackTone, { color: string; opacity: number }> = {
-  heat: { color: "#fc4c02", opacity: 0.9 },
-  dim: { color: "#8d8798", opacity: 0.38 },
-  hot: { color: "#c8f542", opacity: 1 },
+const LINE_LAYERS: Record<
+  TrackTone,
+  readonly { tone: MapLineTone; color: string; opacity: number }[]
+> = {
+  heat: [
+    { tone: "halo", color: "#ff2d6a", opacity: 0.32 },
+    { tone: "heat", color: "#fc4c02", opacity: 0.9 },
+  ],
+  dim: [{ tone: "dim", color: "#8d8798", opacity: 0.38 }],
+  hot: [
+    { tone: "halo", color: "#ff2d6a", opacity: 0.55 },
+    { tone: "hot", color: "#c8f542", opacity: 1 },
+  ],
 };
 
 function paddedBounds(bounds: GeoBounds): [[number, number], [number, number]] {
@@ -45,7 +56,6 @@ export function StoryMap({
   marker?: LatLon;
 }) {
   const reduceMotion = useReducedMotion();
-  const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | undefined>(undefined);
   const boundsRef = useRef(bounds);
@@ -60,9 +70,8 @@ export function StoryMap({
   }, [reduceMotion]);
 
   useEffect(() => {
-    const frame = frameRef.current;
     const host = hostRef.current;
-    if (frame === null || host === null) {
+    if (host === null) {
       return;
     }
 
@@ -72,11 +81,10 @@ export function StoryMap({
     void (async () => {
       const leafletModule = await import("leaflet");
       const L = leafletModule.default ?? leafletModule;
-      if (cancelled || !host.isConnected || typeof L.map !== "function") {
+      if (cancelled || !host.isConnected) {
         return;
       }
 
-      host.replaceChildren();
       const renderer = L.canvas({ padding: 0.5 });
       const map = L.map(host, {
         attributionControl: false,
@@ -92,73 +100,42 @@ export function StoryMap({
         mapRef.current = undefined;
         map.remove();
       };
+      map.fitBounds(paddedBounds(boundsRef.current), {
+        padding: [24, 24],
+        maxZoom: 14.5,
+        animate: false,
+      });
       L.control.zoom({ position: "topright" }).addTo(map);
       L.control
         .attribution({ prefix: false, position: "bottomright" })
         .addTo(map);
-      L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        {
-          subdomains: ["a", "b", "c", "d"],
-          attribution: "© OpenStreetMap © CARTO",
-        },
-      ).addTo(map);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+      }).addTo(map);
 
       const styled: { path: import("leaflet").Polyline; tone: MapLineTone }[] =
         [];
-
-      const pushLine = (
-        points: LatLon[],
-        tone: MapLineTone,
-        color: string,
-        opacity: number,
-      ) => {
-        if (points.length < 2) {
-          return;
+      const zoom = map.getZoom();
+      for (const track of tracks) {
+        if (track.points.length < 2) {
+          continue;
         }
         const latlngs: [number, number][] = [];
-        for (const point of points) {
+        for (const point of track.points) {
           latlngs.push([point.lat, point.lon]);
         }
-        const path = L.polyline(latlngs, {
-          renderer,
-          color,
-          opacity,
-          weight: lineWeightForZoom(tone, map.getZoom()),
-          lineCap: "round",
-          lineJoin: "round",
-          interactive: false,
-        }).addTo(map);
-        styled.push({ path, tone });
-      };
-
-      for (const track of tracks) {
-        if (track.tone === "heat") {
-          pushLine(track.points, "halo", "#ff2d6a", 0.32);
-          pushLine(
-            track.points,
-            "heat",
-            LINE_PAINT.heat.color,
-            LINE_PAINT.heat.opacity,
-          );
-          continue;
+        for (const layer of LINE_LAYERS[track.tone]) {
+          const path = L.polyline(latlngs, {
+            renderer,
+            color: layer.color,
+            opacity: layer.opacity,
+            weight: lineWeightForZoom(layer.tone, zoom),
+            lineCap: "round",
+            lineJoin: "round",
+            interactive: false,
+          }).addTo(map);
+          styled.push({ path, tone: layer.tone });
         }
-        if (track.tone === "hot") {
-          pushLine(track.points, "halo", "#ff2d6a", 0.55);
-          pushLine(
-            track.points,
-            "hot",
-            LINE_PAINT.hot.color,
-            LINE_PAINT.hot.opacity,
-          );
-          continue;
-        }
-        pushLine(
-          track.points,
-          "dim",
-          LINE_PAINT.dim.color,
-          LINE_PAINT.dim.opacity,
-        );
       }
 
       if (marker !== undefined) {
@@ -174,23 +151,14 @@ export function StoryMap({
         }).addTo(map);
       }
 
-      const applyWeights = () => {
-        const zoom = map.getZoom();
+      map.on("zoom", () => {
+        const nextZoom = map.getZoom();
         for (const item of styled) {
-          item.path.setStyle({ weight: lineWeightForZoom(item.tone, zoom) });
+          item.path.setStyle({
+            weight: lineWeightForZoom(item.tone, nextZoom),
+          });
         }
-        frame.dataset.heatWeight = String(lineWeightForZoom("heat", zoom));
-        frame.dataset.mapZoom = String(zoom);
-      };
-
-      map.fitBounds(paddedBounds(boundsRef.current), {
-        padding: [24, 24],
-        maxZoom: 14.5,
-        animate: false,
       });
-      applyWeights();
-      map.on("zoom", applyWeights);
-      map.on("zoomend", applyWeights);
       map.invalidateSize();
       mapRef.current = map;
     })();
@@ -216,10 +184,7 @@ export function StoryMap({
   }, [bounds, reduceMotion]);
 
   return (
-    <div
-      ref={frameRef}
-      className="story-map relative h-full min-h-0 overflow-hidden rounded-[1.25rem] border border-line bg-[#16131f]"
-    >
+    <div className="story-map relative h-full min-h-0 overflow-hidden rounded-[1.25rem] border border-line bg-[#16131f]">
       <div ref={hostRef} className="absolute inset-0" />
     </div>
   );
