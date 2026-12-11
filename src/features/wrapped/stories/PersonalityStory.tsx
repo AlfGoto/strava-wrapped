@@ -9,11 +9,11 @@ export function PersonalityStory({ summary }: { summary: WrappedSummary }) {
   const topSports = summary.sports.slice(0, 3);
 
   return (
-    <article className="flex h-full min-h-0 flex-col justify-center gap-3 overflow-hidden px-5 pb-6 pt-3 sm:gap-5 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col justify-center gap-3 overflow-hidden px-5 pb-6 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-cyan">
         Your sporting personality
       </p>
-      <div className="relative min-h-0 overflow-hidden rounded-[1.75rem] border border-line bg-linear-to-br from-surface via-background to-[#2a1230] p-4 shadow-[0_0_80px_color-mix(in_srgb,var(--color-magenta)_18%,transparent)] sm:p-7">
+      <div className="relative min-h-0 overflow-hidden rounded-[1.75rem] border border-line bg-linear-to-br from-surface via-background to-[#2a1230] p-4 shadow-[0_0_80px_color-mix(in_srgb,var(--color-magenta)_18%,transparent)]">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-lime">
           Athlete ID
         </p>
@@ -57,7 +57,7 @@ export function PersonalityStory({ summary }: { summary: WrappedSummary }) {
 function Identity({ headline }: { headline: AthleteInsight }) {
   return (
     <>
-      <h2 className="mt-2 text-[1.85rem] font-extrabold leading-[0.95] tracking-tight sm:mt-3 sm:text-5xl">
+      <h2 className="mt-2 text-[1.85rem] font-extrabold leading-[0.95] tracking-tight">
         {headline.title}
       </h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted sm:mt-3 sm:text-base">

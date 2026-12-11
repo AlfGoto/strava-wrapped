@@ -118,19 +118,37 @@ export function WrappedShell({
   }, [goNext, goPrev]);
 
   const offset = reduceMotion ? 0 : 72;
+  const atFirst = activeIndex === 0;
+  const atLast = activeIndex === storyCount - 1;
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-background">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background sm:items-center sm:justify-center sm:bg-[#0f0c18]">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-16 right-[-20%] h-72 w-72 rounded-full bg-strava/30 blur-3xl"
+        className="pointer-events-none absolute -top-16 right-[-20%] h-72 w-72 rounded-full bg-strava/30 blur-3xl sm:right-[8%] sm:h-96 sm:w-96 sm:bg-strava/25"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute bottom-[-10%] left-[-15%] h-64 w-64 rounded-full bg-magenta/25 blur-3xl"
+        className="pointer-events-none absolute bottom-[-10%] left-[-15%] h-64 w-64 rounded-full bg-magenta/25 blur-3xl sm:bottom-[8%] sm:left-[10%] sm:h-80 sm:w-80"
       />
 
-      <div className="relative z-20 flex items-center gap-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-2 sm:px-6">
+      <div className="relative z-10 flex min-h-0 flex-1 items-stretch justify-center gap-3 px-0 sm:items-center sm:gap-5 sm:px-4">
+        <button
+          type="button"
+          data-nav="side-prev"
+          aria-label="Previous slide"
+          disabled={atFirst}
+          onClick={goPrev}
+          className="hidden h-12 w-12 shrink-0 items-center justify-center self-center rounded-full border border-line/80 bg-[#16131f]/75 text-2xl leading-none text-muted backdrop-blur-sm transition hover:border-lime hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30 sm:flex"
+        >
+          ‹
+        </button>
+
+        <div
+          data-story-card
+          className="relative flex h-full min-h-0 w-full max-w-[440px] flex-col overflow-hidden sm:h-[min(88dvh,820px)] sm:flex-none sm:rounded-[2rem] sm:border sm:border-line/80 sm:bg-background sm:shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
+        >
+          <div className="relative z-20 flex items-center gap-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           {Array.from({ length: storyCount }, (_, storyIndex) => (
             <button
@@ -155,19 +173,21 @@ export function WrappedShell({
         </div>
         <button
           type="button"
+          data-nav="header-prev"
           aria-label="Previous slide"
-          disabled={activeIndex === 0}
+          disabled={atFirst}
           onClick={goPrev}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30 sm:hidden"
         >
           ‹
         </button>
         <button
           type="button"
+          data-nav="header-next"
           aria-label="Next slide"
-          disabled={activeIndex === storyCount - 1}
+          disabled={atLast}
           onClick={goNext}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30 sm:hidden"
         >
           ›
         </button>
@@ -245,6 +265,19 @@ export function WrappedShell({
             {stories[activeIndex] ?? null}
           </motion.div>
         </AnimatePresence>
+      </div>
+        </div>
+
+        <button
+          type="button"
+          data-nav="side-next"
+          aria-label="Next slide"
+          disabled={atLast}
+          onClick={goNext}
+          className="hidden h-12 w-12 shrink-0 items-center justify-center self-center rounded-full border border-line/80 bg-[#16131f]/75 text-2xl leading-none text-muted backdrop-blur-sm transition hover:border-lime hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime disabled:opacity-30 sm:flex"
+        >
+          ›
+        </button>
       </div>
     </div>
   );

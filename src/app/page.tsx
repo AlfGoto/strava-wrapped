@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
+    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden bg-background sm:bg-[#0f0c18]">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-24 left-[-30%] h-80 w-80 rounded-full bg-strava/40 blur-3xl"
@@ -16,7 +16,7 @@ export default function Home() {
         className="pointer-events-none absolute bottom-[-10%] left-[20%] h-64 w-64 rounded-full bg-cyan/25 blur-3xl"
       />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-end gap-8 px-5 pb-12 pt-24 sm:justify-center sm:px-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-end gap-8 px-5 pb-12 pt-24 sm:justify-center sm:px-8 sm:py-16">
         <p className="text-xs font-semibold uppercase tracking-[0.28em] text-lime">
           Strava Wrapped
         </p>

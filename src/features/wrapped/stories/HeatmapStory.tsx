@@ -48,12 +48,12 @@ export function HeatmapStory({ summary }: { summary: WrappedSummary }) {
   const farthest = formatDistanceKm(geography.farthestActivity.distanceKm * 1000);
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3">
       <div className="shrink-0">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-strava">
           Territories
         </p>
-        <h2 className="text-[1.55rem] font-extrabold leading-[0.95] tracking-tight sm:text-5xl">
+        <h2 className="text-[1.55rem] font-extrabold leading-[0.95] tracking-tight">
           Close to home.
         </h2>
       </div>

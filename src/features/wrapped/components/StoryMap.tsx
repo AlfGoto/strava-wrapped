@@ -77,6 +77,7 @@ export function StoryMap({
 
     let cancelled = false;
     let removeMap: (() => void) | undefined;
+    let sizeObserver: ResizeObserver | undefined;
 
     void (async () => {
       const leafletModule = await import("leaflet");
@@ -161,10 +162,15 @@ export function StoryMap({
       });
       map.invalidateSize();
       mapRef.current = map;
+      sizeObserver = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      sizeObserver.observe(host);
     })();
 
     return () => {
       cancelled = true;
+      sizeObserver?.disconnect();
       mapRef.current = undefined;
       removeMap?.();
     };

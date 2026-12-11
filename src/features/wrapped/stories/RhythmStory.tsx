@@ -43,11 +43,11 @@ export function RhythmStory({ summary }: { summary: WrappedSummary }) {
   }));
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-4 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-cyan">
         Sporting rhythm
       </p>
-      <h2 className="text-[1.7rem] font-extrabold leading-[0.95] tracking-tight sm:text-5xl">
+      <h2 className="text-[1.7rem] font-extrabold leading-[0.95] tracking-tight">
         When you move,
         <br />
         and the year that led.
@@ -104,7 +104,7 @@ export function RhythmStory({ summary }: { summary: WrappedSummary }) {
           {biggestYearLine(summary.yearly)}
         </p>
         <div
-          className="mt-2 h-24 w-full touch-auto sm:h-32"
+          className="mt-2 h-24 w-full touch-auto"
           data-story-interactive
         >
           <ResponsiveContainer width="100%" height="100%">

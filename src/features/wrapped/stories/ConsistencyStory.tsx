@@ -26,11 +26,11 @@ export function ConsistencyStory({ summary }: { summary: WrappedSummary }) {
   const mostActiveWeek = calendar.mostActiveWeek;
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-6 pt-3 sm:gap-5 sm:px-8 sm:pb-10 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-6 pt-3">
       <p className="text-xs font-semibold uppercase tracking-[0.32em] text-magenta">
         Your consistency
       </p>
-      <h2 className="text-[1.85rem] font-extrabold leading-[0.95] tracking-tight sm:text-5xl">
+      <h2 className="text-[1.85rem] font-extrabold leading-[0.95] tracking-tight">
         The calendar
         <br />
         <span className="bg-linear-to-r from-magenta to-lime bg-clip-text text-transparent">
@@ -85,7 +85,7 @@ export function ConsistencyStory({ summary }: { summary: WrappedSummary }) {
           Activities by weekday
         </p>
         <div
-          className="h-[min(22vh,180px)] w-full touch-auto sm:h-[min(28vh,220px)]"
+          className="h-[min(22vh,180px)] w-full touch-auto"
           data-story-interactive
         >
           <ResponsiveContainer width="100%" height="100%">
