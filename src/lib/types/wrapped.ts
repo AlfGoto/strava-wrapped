@@ -149,6 +149,37 @@ export type AthleteInsight = {
   evidence: InsightEvidence[];
 };
 
+export type GearKind = "shoe" | "bike" | "gear";
+
+export type GearRank = {
+  name: string;
+  kind: GearKind;
+  activityCount: number;
+  distanceMeters?: number;
+  movingTimeSeconds?: number;
+};
+
+export type GearSummary = {
+  ranking: GearRank[];
+};
+
+export type CrewMate = {
+  athleteId: string;
+  name: string;
+  activityCount: number;
+  distanceMeters?: number;
+};
+
+export type CommunityTotals = {
+  kudosGiven: number;
+  likesGiven: number;
+  commentsWritten: number;
+};
+
+export type SocialSummary = CommunityTotals & {
+  crew: CrewMate[];
+};
+
 export type WrappedSummary = {
   totals: AllTimeTotals;
   sports: SportBreakdown[];
@@ -158,4 +189,6 @@ export type WrappedSummary = {
   comparisons: ElevationComparisons;
   insights: AthleteInsight[];
   geography?: GeographySummary;
+  gear?: GearSummary;
+  social?: SocialSummary;
 };

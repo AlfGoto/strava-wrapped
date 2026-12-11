@@ -3,11 +3,12 @@ import {
   normalizedActivitySchema,
   type NormalizedActivity,
 } from "@/lib/schemas/activity";
-import type { WrappedSummary } from "@/lib/types/wrapped";
+import type { CommunityTotals, WrappedSummary } from "@/lib/types/wrapped";
 import { computeTotals } from "./calculations/totals";
 import { computeCalendar } from "./calendar/rhythm";
 import { computeYearlyEvolution } from "./calendar/yearly";
 import { computeElevationComparisons } from "./comparisons/elevation";
+import { computeGearRanking } from "./gear/ranking";
 import { computeInsights } from "./insights/personality";
 import {
   getLocalDateTime,
@@ -15,6 +16,7 @@ import {
   type TimedActivity,
 } from "./local-time";
 import { computeRecords } from "./records/personal";
+import { computeSocial } from "./social/crew";
 import { computeSportBreakdown } from "./sports/breakdown";
 
 function definedFieldCount(activity: NormalizedActivity): number {
@@ -46,6 +48,8 @@ function preferredDuplicate(
 
 export function generateWrapped(input: {
   activities: NormalizedActivity[];
+  community?: CommunityTotals;
+  gearTypes?: Readonly<Record<string, "shoe" | "bike">>;
 }): WrappedSummary {
   const parsed: NormalizedActivity[] = [];
   for (const activity of input.activities) {
@@ -92,11 +96,7 @@ export function generateWrapped(input: {
     comparisons,
   });
 
-  const geography = computeGeographySummary(unique);
-  if (geography === undefined) {
-    return { totals, sports, calendar, yearly, records, comparisons, insights };
-  }
-  return {
+  const summary: WrappedSummary = {
     totals,
     sports,
     calendar,
@@ -104,6 +104,18 @@ export function generateWrapped(input: {
     records,
     comparisons,
     insights,
-    geography,
   };
+  const geography = computeGeographySummary(unique);
+  if (geography !== undefined) {
+    summary.geography = geography;
+  }
+  const gear = computeGearRanking(unique, input.gearTypes);
+  if (gear !== undefined) {
+    summary.gear = gear;
+  }
+  const social = computeSocial(unique, input.community);
+  if (social !== undefined) {
+    summary.social = social;
+  }
+  return summary;
 }

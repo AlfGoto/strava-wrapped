@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { EXAMPLE_ACTIVITIES } from "@/features/wrapped/example-activities";
+import {
+  EXAMPLE_ACTIVITIES,
+  EXAMPLE_COMMUNITY,
+  EXAMPLE_GEAR_TYPES,
+} from "@/features/wrapped/example-activities";
 import { generateWrapped } from "@/features/statistics/generate-wrapped";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 
@@ -24,7 +28,11 @@ export const useWrappedStore = create<WrappedStore>((set) => ({
     set({
       state: {
         status: "ready",
-        summary: generateWrapped({ activities: EXAMPLE_ACTIVITIES }),
+        summary: generateWrapped({
+          activities: EXAMPLE_ACTIVITIES,
+          community: EXAMPLE_COMMUNITY,
+          gearTypes: EXAMPLE_GEAR_TYPES,
+        }),
         isExampleData: true,
       },
     }),

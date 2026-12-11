@@ -2,6 +2,7 @@ import { unzipSync } from "fflate";
 import { generateWrapped } from "@/features/statistics/generate-wrapped";
 import type { NormalizedActivity } from "@/lib/schemas/activity";
 import type { WrappedSummary } from "@/lib/types/wrapped";
+import { readCommunity, readGearTypes } from "./archive-tables";
 import { parseActivitiesCsv } from "./activities-csv";
 import type { ImportPhase } from "./protocol";
 import { readGpsTrack } from "./tracks";
@@ -96,7 +97,17 @@ export function parseArchive(
   let unzipped: Record<string, Uint8Array>;
   try {
     unzipped = unzipSync(bytes, {
-      filter: (file) => /(^|\/)(activities\.csv|activities\/)/i.test(file.name),
+      filter: (file) => {
+        const name = file.name.replaceAll("\\", "/");
+        if (/(^|\/)media\//i.test(name)) {
+          return false;
+        }
+        return (
+          /(^|\/)(activities\.csv|shoes\.csv|bikes\.csv|reactions\.csv|comments\.csv)$/i.test(
+            name,
+          ) || /(^|\/)activities\//i.test(name)
+        );
+      },
     });
   } catch {
     throw new Error("This zip could not be opened. Use the Strava export archive.");
@@ -154,7 +165,22 @@ export function parseArchive(
   }
 
   onProgress?.({ phase: "computing_stats", percent: 94, current: 0, total: 1 });
-  const summary = generateWrapped({ activities });
+  const decoder = new TextDecoder();
+  const shoesBytes = findEntry(files, "shoes.csv");
+  const bikesBytes = findEntry(files, "bikes.csv");
+  const reactionsBytes = findEntry(files, "reactions.csv");
+  const commentsBytes = findEntry(files, "comments.csv");
+  const summary = generateWrapped({
+    activities,
+    gearTypes: readGearTypes(
+      shoesBytes === undefined ? undefined : decoder.decode(shoesBytes),
+      bikesBytes === undefined ? undefined : decoder.decode(bikesBytes),
+    ),
+    community: readCommunity(
+      reactionsBytes === undefined ? undefined : decoder.decode(reactionsBytes),
+      commentsBytes === undefined ? undefined : decoder.decode(commentsBytes),
+    ),
+  });
   onProgress?.({ phase: "computing_stats", percent: 100, current: 1, total: 1 });
   return { summary, warnings };
 }
