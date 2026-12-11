@@ -3,12 +3,17 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ClimbingStory } from "@/features/wrapped/stories/ClimbingStory";
 import { ConsistencyStory } from "@/features/wrapped/stories/ConsistencyStory";
+import { FavoriteSportStory } from "@/features/wrapped/stories/FavoriteSportStory";
 import { OverviewStory } from "@/features/wrapped/stories/OverviewStory";
 import { PersonalityStory } from "@/features/wrapped/stories/PersonalityStory";
+import { RecapStory } from "@/features/wrapped/stories/RecapStory";
+import { RecordsStory } from "@/features/wrapped/stories/RecordsStory";
+import { RhythmStory } from "@/features/wrapped/stories/RhythmStory";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 
-const STORY_COUNT = 3;
+const STORY_COUNT = 8;
 
 export function WrappedShell({
   summary,
@@ -121,10 +126,14 @@ export function WrappedShell({
           }
           const deltaX = event.clientX - start.x;
           const deltaY = event.clientY - start.y;
-          if (Math.abs(deltaX) < 48 || Math.abs(deltaY) > Math.abs(deltaX)) {
+          const absDx = Math.abs(deltaX);
+          const absDy = Math.abs(deltaY);
+          if (Math.max(absDx, absDy) >= 48) {
+            didSwipe.current = true;
+          }
+          if (absDx < 48 || absDy > absDx) {
             return;
           }
-          didSwipe.current = true;
           if (deltaX < 0) {
             goNext();
           } else {
@@ -166,8 +175,13 @@ export function WrappedShell({
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
           >
             {index === 0 ? <OverviewStory summary={summary} /> : null}
-            {index === 1 ? <ConsistencyStory summary={summary} /> : null}
-            {index === 2 ? <PersonalityStory summary={summary} /> : null}
+            {index === 1 ? <FavoriteSportStory summary={summary} /> : null}
+            {index === 2 ? <ConsistencyStory summary={summary} /> : null}
+            {index === 3 ? <PersonalityStory summary={summary} /> : null}
+            {index === 4 ? <RecordsStory summary={summary} /> : null}
+            {index === 5 ? <ClimbingStory summary={summary} /> : null}
+            {index === 6 ? <RhythmStory summary={summary} /> : null}
+            {index === 7 ? <RecapStory summary={summary} /> : null}
           </motion.div>
         </AnimatePresence>
       </div>

@@ -87,8 +87,6 @@ export function ConsistencyStory({ summary }: { summary: WrappedSummary }) {
         <div
           className="h-[min(22vh,180px)] w-full touch-auto sm:h-[min(28vh,220px)]"
           data-story-interactive
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart

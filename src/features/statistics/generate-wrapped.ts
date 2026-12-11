@@ -5,6 +5,7 @@ import {
 import type { WrappedSummary } from "@/lib/types/wrapped";
 import { computeTotals } from "./calculations/totals";
 import { computeCalendar } from "./calendar/rhythm";
+import { computeYearlyEvolution } from "./calendar/yearly";
 import { computeElevationComparisons } from "./comparisons/elevation";
 import { computeInsights } from "./insights/personality";
 import {
@@ -80,6 +81,7 @@ export function generateWrapped(input: {
   const totals = computeTotals(timed);
   const sports = computeSportBreakdown(timed);
   const calendar = computeCalendar(timed);
+  const yearly = computeYearlyEvolution(timed);
   const records = computeRecords(timed);
   const comparisons = computeElevationComparisons(timed);
   const insights = computeInsights({
@@ -89,5 +91,5 @@ export function generateWrapped(input: {
     comparisons,
   });
 
-  return { totals, sports, calendar, records, comparisons, insights };
+  return { totals, sports, calendar, yearly, records, comparisons, insights };
 }

@@ -17,6 +17,7 @@ describe("computeCalendar", () => {
     const calendar = computeCalendar([]);
     expect(calendar.longestStreakDays).toBe(0);
     expect(calendar.mostActiveMonth).toBeUndefined();
+    expect(calendar.favoriteSeason).toBeUndefined();
     expect(calendar.monthlyDistribution).toEqual([]);
   });
 
@@ -103,5 +104,6 @@ describe("computeCalendar", () => {
       "fall",
     ]);
     expect(calendar.seasonalDistribution[2].activityCount).toBe(1);
+    expect(calendar.favoriteSeason?.season).toBe("summer");
   });
 });

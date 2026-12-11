@@ -18,6 +18,9 @@ describe("generateWrapped", () => {
     expect(summary.totals.firstLocalDateKey).toBe("2019-04-01");
     expect(summary.totals.lastLocalDateKey).toBe("2024-11-01");
     expect(summary.totals.distanceMeters).toBe(13000);
+    expect(summary.yearly.years[0]?.year).toBe(2019);
+    expect(summary.yearly.years[summary.yearly.years.length - 1]?.year).toBe(2024);
+    expect(summary.yearly.biggestYear?.year).toBe(2024);
   });
 
   it("is strictly deterministic across input order", () => {
@@ -102,6 +105,7 @@ describe("generateWrapped", () => {
     const summary = generateWrapped({ activities: [] });
     expect(summary.totals.activityCount).toBe(0);
     expect(summary.sports).toEqual([]);
+    expect(summary.yearly).toEqual({ years: [] });
     expect(summary.insights).toEqual([]);
     expect(summary.comparisons.peakEquivalents).toEqual([]);
     expect(generateWrapped({ activities: [] })).toEqual(summary);

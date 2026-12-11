@@ -46,6 +46,18 @@ export type SeasonCount = {
   activityCount: number;
 };
 
+export type YearVolume = {
+  year: number;
+  activityCount: number;
+  distanceMeters?: number;
+  movingTimeSeconds?: number;
+};
+
+export type YearlyEvolution = {
+  years: YearVolume[];
+  biggestYear?: YearVolume;
+};
+
 export type TimeOfDayProfile =
   | "early-bird"
   | "midday"
@@ -64,6 +76,7 @@ export type CalendarRhythm = {
   longestStreakDays: number;
   mostActiveWeek?: { weekStartDate: string; activityCount: number };
   seasonalDistribution: SeasonCount[];
+  favoriteSeason?: SeasonCount;
 };
 
 export type ActivityMetricRecord = {
@@ -139,6 +152,7 @@ export type WrappedSummary = {
   totals: AllTimeTotals;
   sports: SportBreakdown[];
   calendar: CalendarRhythm;
+  yearly: YearlyEvolution;
   records: PersonalRecords;
   comparisons: ElevationComparisons;
   insights: AthleteInsight[];
