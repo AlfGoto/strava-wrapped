@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExampleDataButton } from "@/features/wrapped/components/ExampleDataButton";
 
 export default function Home() {
   return (
@@ -42,6 +43,7 @@ export default function Home() {
         >
           Import your export
         </Link>
+        <ExampleDataButton />
       </main>
     </div>
   );
