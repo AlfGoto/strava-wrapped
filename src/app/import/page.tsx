@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ChangeEvent, DragEvent } from "react";
+import { ExampleDataButton } from "@/features/wrapped/components/ExampleDataButton";
 import { formatFileSize } from "@/lib/utils/format-file-size";
 import { useImportStore } from "@/stores/import-store";
 
@@ -148,6 +149,8 @@ export default function ImportPage() {
             </button>
           </div>
         ) : null}
+
+        <ExampleDataButton className="w-fit text-left text-sm text-muted underline decoration-line underline-offset-4 transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime" />
       </main>
     </div>
   );
