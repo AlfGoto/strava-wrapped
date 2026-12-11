@@ -1,4 +1,8 @@
-import { SPORT_TYPES, type SportType } from "@/lib/types/activity";
+import {
+  SPORT_TYPES,
+  type NormalizedActivity,
+  type SportType,
+} from "@/lib/schemas/activity";
 import type {
   DayRecord,
   MonthRecord,
@@ -6,7 +10,7 @@ import type {
   SportRecords,
 } from "@/lib/types/wrapped";
 import type { TimedActivity } from "../local-time";
-import { maxDefinedRecord, sumDefined } from "../sum-defined";
+import { maxBy, maxDefinedRecord, sumDefined } from "../sum-defined";
 
 export function effectiveAverageSpeedMps(
   distanceMeters: number | undefined,
@@ -24,6 +28,20 @@ export function effectiveAverageSpeedMps(
     return distanceMeters / movingTimeSeconds;
   }
   return undefined;
+}
+
+export function qualifiesForSpeedSample(activity: NormalizedActivity): boolean {
+  if (
+    activity.movingTimeSeconds === undefined ||
+    activity.distanceMeters === undefined
+  ) {
+    return false;
+  }
+  if (activity.movingTimeSeconds < 60) {
+    return false;
+  }
+  const minDistance = activity.sportType === "swimming" ? 200 : 500;
+  return activity.distanceMeters >= minDistance;
 }
 
 export function computeRecords(timed: TimedActivity[]): PersonalRecords {
@@ -49,22 +67,21 @@ export function computeRecords(timed: TimedActivity[]): PersonalRecords {
     }
   }
 
-  let mostActiveDay: DayRecord | undefined;
+  const dayRecords: DayRecord[] = [];
   for (const [dateKey, items] of dayMap) {
-    const candidate: DayRecord = {
+    dayRecords.push({
       dateKey,
       activityCount: items.length,
       distanceMeters: sumDefined(items.map((item) => item.activity.distanceMeters)),
-    };
-    if (
-      mostActiveDay === undefined ||
-      candidate.activityCount > mostActiveDay.activityCount ||
-      (candidate.activityCount === mostActiveDay.activityCount &&
-        candidate.dateKey < mostActiveDay.dateKey)
-    ) {
-      mostActiveDay = candidate;
-    }
+    });
   }
+  const mostActiveDay = maxBy(
+    dayRecords,
+    (candidate, current) =>
+      candidate.activityCount > current.activityCount ||
+      (candidate.activityCount === current.activityCount &&
+        candidate.dateKey < current.dateKey),
+  );
 
   const monthRecords: MonthRecord[] = [];
   for (const [monthKey, items] of monthMap) {
@@ -86,32 +103,25 @@ export function computeRecords(timed: TimedActivity[]): PersonalRecords {
   const anyMonthDistance = monthRecords.some(
     (record) => record.distanceMeters !== undefined,
   );
-  let biggestMonth = monthRecords[0];
-  for (const record of monthRecords) {
+  const biggestMonth = maxBy(monthRecords, (candidate, current) => {
     if (anyMonthDistance) {
-      if (record.distanceMeters === undefined) {
-        continue;
+      if (candidate.distanceMeters === undefined) {
+        return false;
       }
-      const current = biggestMonth.distanceMeters;
-      if (
-        current === undefined ||
-        record.distanceMeters > current ||
-        (record.distanceMeters === current &&
-          (record.year < biggestMonth.year ||
-            (record.year === biggestMonth.year &&
-              record.month < biggestMonth.month)))
-      ) {
-        biggestMonth = record;
+      if (current.distanceMeters === undefined) {
+        return true;
       }
-    } else if (
-      record.activityCount > biggestMonth.activityCount ||
-      (record.activityCount === biggestMonth.activityCount &&
-        (record.year < biggestMonth.year ||
-          (record.year === biggestMonth.year && record.month < biggestMonth.month)))
-    ) {
-      biggestMonth = record;
+      if (candidate.distanceMeters !== current.distanceMeters) {
+        return candidate.distanceMeters > current.distanceMeters;
+      }
+    } else if (candidate.activityCount !== current.activityCount) {
+      return candidate.activityCount > current.activityCount;
     }
-  }
+    return (
+      candidate.year < current.year ||
+      (candidate.year === current.year && candidate.month < current.month)
+    );
+  });
 
   const longestDuration = maxDefinedRecord(
     timed.map((item) => ({
@@ -148,24 +158,31 @@ function recordsForSport(
   sportType: SportType,
   group: TimedActivity[],
 ): SportRecords {
+  const skipDistanceAndSpeed = sportType === "other";
   return {
     sportType,
-    longestDistance: maxDefinedRecord(
-      group.map((item) => ({
-        activityId: item.activity.id,
-        value: item.activity.distanceMeters,
-      })),
-    ),
-    fastestAverageSpeed: maxDefinedRecord(
-      group.map((item) => ({
-        activityId: item.activity.id,
-        value: effectiveAverageSpeedMps(
-          item.activity.distanceMeters,
-          item.activity.movingTimeSeconds,
-          item.activity.averageSpeedMps,
+    longestDistance: skipDistanceAndSpeed
+      ? undefined
+      : maxDefinedRecord(
+          group.map((item) => ({
+            activityId: item.activity.id,
+            value: item.activity.distanceMeters,
+          })),
         ),
-      })),
-    ),
+    fastestAverageSpeed: skipDistanceAndSpeed
+      ? undefined
+      : maxDefinedRecord(
+          group.map((item) => ({
+            activityId: item.activity.id,
+            value: qualifiesForSpeedSample(item.activity)
+              ? effectiveAverageSpeedMps(
+                  item.activity.distanceMeters,
+                  item.activity.movingTimeSeconds,
+                  item.activity.averageSpeedMps,
+                )
+              : undefined,
+          })),
+        ),
     longestMovingTime: maxDefinedRecord(
       group.map((item) => ({
         activityId: item.activity.id,

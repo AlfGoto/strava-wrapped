@@ -7,11 +7,13 @@ import type {
   WeekdayCount,
 } from "@/lib/types/wrapped";
 import {
+  diffDays,
   seasonOf,
   weekdayLabel,
   weekStartDateKey,
   type TimedActivity,
 } from "../local-time";
+import { maxBy } from "../sum-defined";
 
 function timeOfDayBucket(hour: number): Exclude<TimeOfDayProfile, "mixed"> {
   if (hour >= 5 && hour < 10) return "early-bird";
@@ -87,18 +89,14 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
     }
   }
 
-  let mostActiveMonth = monthlyDistribution[0];
-  for (const entry of monthlyDistribution) {
-    if (
-      entry.activityCount > mostActiveMonth.activityCount ||
-      (entry.activityCount === mostActiveMonth.activityCount &&
-        (entry.year < mostActiveMonth.year ||
-          (entry.year === mostActiveMonth.year &&
-            entry.month < mostActiveMonth.month)))
-    ) {
-      mostActiveMonth = entry;
-    }
-  }
+  const mostActiveMonth = maxBy(
+    monthlyDistribution,
+    (candidate, current) =>
+      candidate.activityCount > current.activityCount ||
+      (candidate.activityCount === current.activityCount &&
+        (candidate.year < current.year ||
+          (candidate.year === current.year && candidate.month < current.month))),
+  );
 
   const weekdayDistribution: WeekdayCount[] = [];
   for (let isoWeekday = 1; isoWeekday <= 7; isoWeekday += 1) {
@@ -109,32 +107,26 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
     });
   }
 
-  let favoriteWeekday = weekdayDistribution[0];
-  for (const entry of weekdayDistribution) {
-    if (
-      entry.activityCount > favoriteWeekday.activityCount ||
-      (entry.activityCount === favoriteWeekday.activityCount &&
-        entry.isoWeekday < favoriteWeekday.isoWeekday)
-    ) {
-      favoriteWeekday = entry;
-    }
-  }
+  const favoriteWeekday = maxBy(
+    weekdayDistribution,
+    (candidate, current) =>
+      candidate.activityCount > current.activityCount ||
+      (candidate.activityCount === current.activityCount &&
+        candidate.isoWeekday < current.isoWeekday),
+  );
 
   const hourDistribution: HourCount[] = [];
   for (let hour = 0; hour < 24; hour += 1) {
     hourDistribution.push({ hour, activityCount: hourCounts[hour] });
   }
 
-  let favoriteHour = hourDistribution[0];
-  for (const entry of hourDistribution) {
-    if (
-      entry.activityCount > favoriteHour.activityCount ||
-      (entry.activityCount === favoriteHour.activityCount &&
-        entry.hour < favoriteHour.hour)
-    ) {
-      favoriteHour = entry;
-    }
-  }
+  const favoriteHour = maxBy(
+    hourDistribution,
+    (candidate, current) =>
+      candidate.activityCount > current.activityCount ||
+      (candidate.activityCount === current.activityCount &&
+        candidate.hour < current.hour),
+  );
 
   const bucketCounts = {
     "early-bird": 0,
@@ -170,19 +162,7 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
   let longestStreakDays = 1;
   let currentStreak = 1;
   for (let i = 1; i < sortedDays.length; i += 1) {
-    const previous = sortedDays[i - 1].split("-");
-    const current = sortedDays[i].split("-");
-    const previousUtc = Date.UTC(
-      Number(previous[0]),
-      Number(previous[1]) - 1,
-      Number(previous[2]),
-    );
-    const currentUtc = Date.UTC(
-      Number(current[0]),
-      Number(current[1]) - 1,
-      Number(current[2]),
-    );
-    const gap = Math.round((currentUtc - previousUtc) / 86_400_000);
+    const gap = diffDays(sortedDays[i - 1], sortedDays[i]);
     if (gap === 1) {
       currentStreak += 1;
       if (currentStreak > longestStreakDays) {
@@ -193,17 +173,17 @@ export function computeCalendar(timed: TimedActivity[]): CalendarRhythm {
     }
   }
 
-  let mostActiveWeek: { weekStartDate: string; activityCount: number } | undefined;
+  const weekRecords: { weekStartDate: string; activityCount: number }[] = [];
   for (const [weekStartDate, activityCount] of weekCounts) {
-    if (
-      mostActiveWeek === undefined ||
-      activityCount > mostActiveWeek.activityCount ||
-      (activityCount === mostActiveWeek.activityCount &&
-        weekStartDate < mostActiveWeek.weekStartDate)
-    ) {
-      mostActiveWeek = { weekStartDate, activityCount };
-    }
+    weekRecords.push({ weekStartDate, activityCount });
   }
+  const mostActiveWeek = maxBy(
+    weekRecords,
+    (candidate, current) =>
+      candidate.activityCount > current.activityCount ||
+      (candidate.activityCount === current.activityCount &&
+        candidate.weekStartDate < current.weekStartDate),
+  );
 
   const seasonalDistribution: SeasonCount[] = [
     { season: "winter", activityCount: seasonCounts.winter },

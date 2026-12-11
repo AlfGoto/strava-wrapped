@@ -44,4 +44,41 @@ describe("normalizedActivitySchema", () => {
     expect(parsed.gpsTrack?.length).toBe(1);
     expect(parsed.utcOffsetMinutes).toBe(120);
   });
+
+  it("rejects an invalid startDate", () => {
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "not-a-date",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects negative metrics and out-of-range offsets", () => {
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "2024-01-15T08:00:00Z",
+        distanceMeters: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "2024-01-15T08:00:00Z",
+        utcOffsetMinutes: 900,
+      }).success,
+    ).toBe(false);
+    expect(
+      normalizedActivitySchema.safeParse({
+        id: "a1",
+        sportType: "running",
+        startDate: "2024-01-15T08:00:00Z",
+        timezone: "Not/AZone",
+      }).success,
+    ).toBe(false);
+  });
 });

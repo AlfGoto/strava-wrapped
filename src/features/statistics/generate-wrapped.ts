@@ -1,5 +1,7 @@
-import { normalizedActivitySchema } from "@/lib/schemas/activity";
-import type { NormalizedActivity } from "@/lib/types/activity";
+import {
+  normalizedActivitySchema,
+  type NormalizedActivity,
+} from "@/lib/schemas/activity";
 import type { WrappedSummary } from "@/lib/types/wrapped";
 import { computeTotals } from "./calculations/totals";
 import { computeCalendar } from "./calendar/rhythm";
@@ -13,6 +15,33 @@ import {
 import { computeRecords } from "./records/personal";
 import { computeSportBreakdown } from "./sports/breakdown";
 
+function definedFieldCount(activity: NormalizedActivity): number {
+  let count = 0;
+  for (const value of Object.values(activity)) {
+    if (value !== undefined) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function preferredDuplicate(
+  a: NormalizedActivity,
+  b: NormalizedActivity,
+): NormalizedActivity {
+  const countA = definedFieldCount(a);
+  const countB = definedFieldCount(b);
+  if (countA !== countB) {
+    return countA > countB ? a : b;
+  }
+  if (a.startDate !== b.startDate) {
+    return a.startDate < b.startDate ? a : b;
+  }
+  const keyA = JSON.stringify(a, Object.keys(a).sort());
+  const keyB = JSON.stringify(b, Object.keys(b).sort());
+  return keyA <= keyB ? a : b;
+}
+
 export function generateWrapped(input: {
   activities: NormalizedActivity[];
 }): WrappedSummary {
@@ -23,17 +52,18 @@ export function generateWrapped(input: {
 
   const byId = new Map<string, NormalizedActivity>();
   for (const activity of parsed) {
-    if (!byId.has(activity.id)) {
+    const existing = byId.get(activity.id);
+    if (existing === undefined) {
       byId.set(activity.id, activity);
+    } else {
+      byId.set(activity.id, preferredDuplicate(existing, activity));
     }
   }
 
   const unique = [...byId.values()];
   unique.sort((a, b) => {
-    const timeA = parseInstantMs(a.startDate);
-    const timeB = parseInstantMs(b.startDate);
-    const sortA = Number.isNaN(timeA) ? 0 : timeA;
-    const sortB = Number.isNaN(timeB) ? 0 : timeB;
+    const sortA = parseInstantMs(a.startDate);
+    const sortB = parseInstantMs(b.startDate);
     if (sortA !== sortB) {
       return sortA - sortB;
     }

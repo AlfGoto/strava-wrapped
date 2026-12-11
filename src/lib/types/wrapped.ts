@@ -1,4 +1,4 @@
-import type { SportType } from "./activity";
+import type { SportType } from "@/lib/schemas/activity";
 
 export type AllTimeTotals = {
   activityCount: number;

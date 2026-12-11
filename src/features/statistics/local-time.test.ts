@@ -58,6 +58,12 @@ describe("getLocalDateTime", () => {
     expect(local.hour).toBe(8);
     expect(local.minute).toBe(15);
   });
+
+  it("throws on an invalid startDate instead of falling back to 1970", () => {
+    expect(() =>
+      getLocalDateTime(makeActivity("a", "not-a-date", "running")),
+    ).toThrow(/Invalid startDate/);
+  });
 });
 
 describe("calendar helpers", () => {

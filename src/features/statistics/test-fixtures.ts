@@ -1,4 +1,4 @@
-import type { NormalizedActivity, SportType } from "@/lib/types/activity";
+import type { NormalizedActivity, SportType } from "@/lib/schemas/activity";
 
 export function makeActivity(
   id: string,

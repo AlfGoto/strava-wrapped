@@ -1,4 +1,4 @@
-import type { NormalizedActivity } from "@/lib/types/activity";
+import type { NormalizedActivity } from "@/lib/schemas/activity";
 
 export type LocalDateTime = {
   year: number;
@@ -14,6 +14,31 @@ export type TimedActivity = {
   activity: NormalizedActivity;
   local: LocalDateTime;
 };
+
+const WEEKDAY_LABELS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+const NORTH_SEASONS: Array<"winter" | "spring" | "summer" | "fall"> = [
+  "winter",
+  "winter",
+  "spring",
+  "spring",
+  "spring",
+  "summer",
+  "summer",
+  "summer",
+  "fall",
+  "fall",
+  "fall",
+  "winter",
+];
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -45,36 +70,34 @@ export function offsetMinutesFromIso(startDate: string): number | undefined {
   return sign * (Number(match[2]) * 60 + Number(match[3]));
 }
 
-function localFromUtcParts(localMs: number): LocalDateTime {
-  const local = new Date(localMs);
-  const year = local.getUTCFullYear();
-  const month = local.getUTCMonth() + 1;
-  const day = local.getUTCDate();
-  const hour = local.getUTCHours();
-  const minute = local.getUTCMinutes();
-  const jsWeekday = local.getUTCDay();
-  const isoWeekday = jsWeekday === 0 ? 7 : jsWeekday;
+function localDateTimeFromParts(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): LocalDateTime {
+  const jsWeekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return {
     year,
     month,
     day,
     hour,
     minute,
-    isoWeekday,
+    isoWeekday: jsWeekday === 0 ? 7 : jsWeekday,
     dateKey: `${year}-${pad2(month)}-${pad2(day)}`,
   };
 }
 
-function partValue(
-  parts: Intl.DateTimeFormatPart[],
-  type: Intl.DateTimeFormatPartTypes,
-): string | undefined {
-  for (const part of parts) {
-    if (part.type === type) {
-      return part.value;
-    }
-  }
-  return undefined;
+function localFromUtcParts(localMs: number): LocalDateTime {
+  const local = new Date(localMs);
+  return localDateTimeFromParts(
+    local.getUTCFullYear(),
+    local.getUTCMonth() + 1,
+    local.getUTCDate(),
+    local.getUTCHours(),
+    local.getUTCMinutes(),
+  );
 }
 
 function localFromTimeZone(
@@ -91,11 +114,18 @@ function localFromTimeZone(
       minute: "2-digit",
       hourCycle: "h23",
     }).formatToParts(new Date(instantMs));
-    const year = Number(partValue(parts, "year"));
-    const month = Number(partValue(parts, "month"));
-    const day = Number(partValue(parts, "day"));
-    const hour = Number(partValue(parts, "hour"));
-    const minute = Number(partValue(parts, "minute"));
+    let year = Number.NaN;
+    let month = Number.NaN;
+    let day = Number.NaN;
+    let hour = Number.NaN;
+    let minute = Number.NaN;
+    for (const part of parts) {
+      if (part.type === "year") year = Number(part.value);
+      if (part.type === "month") month = Number(part.value);
+      if (part.type === "day") day = Number(part.value);
+      if (part.type === "hour") hour = Number(part.value);
+      if (part.type === "minute") minute = Number(part.value);
+    }
     if (
       Number.isNaN(year) ||
       Number.isNaN(month) ||
@@ -105,17 +135,7 @@ function localFromTimeZone(
     ) {
       return undefined;
     }
-    const jsWeekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-    const isoWeekday = jsWeekday === 0 ? 7 : jsWeekday;
-    return {
-      year,
-      month,
-      day,
-      hour,
-      minute,
-      isoWeekday,
-      dateKey: `${year}-${pad2(month)}-${pad2(day)}`,
-    };
+    return localDateTimeFromParts(year, month, day, hour, minute);
   } catch {
     return undefined;
   }
@@ -123,35 +143,32 @@ function localFromTimeZone(
 
 export function getLocalDateTime(activity: NormalizedActivity): LocalDateTime {
   const instantMs = parseInstantMs(activity.startDate);
-  const safeInstant = Number.isNaN(instantMs) ? 0 : instantMs;
+  if (Number.isNaN(instantMs)) {
+    throw new Error(`Invalid startDate: ${activity.startDate}`);
+  }
 
   if (activity.utcOffsetMinutes !== undefined) {
-    return localFromUtcParts(safeInstant + activity.utcOffsetMinutes * 60_000);
+    return localFromUtcParts(instantMs + activity.utcOffsetMinutes * 60_000);
   }
 
   if (activity.timezone !== undefined) {
-    const fromZone = localFromTimeZone(safeInstant, activity.timezone);
-    if (fromZone) {
-      return fromZone;
+    const fromZone = localFromTimeZone(instantMs, activity.timezone);
+    if (!fromZone) {
+      throw new Error(`Invalid timezone: ${activity.timezone}`);
     }
+    return fromZone;
   }
 
   const isoOffset = offsetMinutesFromIso(activity.startDate);
   if (isoOffset !== undefined) {
-    return localFromUtcParts(safeInstant + isoOffset * 60_000);
+    return localFromUtcParts(instantMs + isoOffset * 60_000);
   }
 
-  return localFromUtcParts(safeInstant);
+  return localFromUtcParts(instantMs);
 }
 
 export function weekdayLabel(isoWeekday: number): string {
-  if (isoWeekday === 1) return "Monday";
-  if (isoWeekday === 2) return "Tuesday";
-  if (isoWeekday === 3) return "Wednesday";
-  if (isoWeekday === 4) return "Thursday";
-  if (isoWeekday === 5) return "Friday";
-  if (isoWeekday === 6) return "Saturday";
-  return "Sunday";
+  return WEEKDAY_LABELS[isoWeekday - 1] ?? "Sunday";
 }
 
 export function weekStartDateKey(local: LocalDateTime): string {
@@ -162,8 +179,17 @@ export function weekStartDateKey(local: LocalDateTime): string {
 }
 
 export function seasonOf(month: number): "winter" | "spring" | "summer" | "fall" {
-  if (month === 12 || month === 1 || month === 2) return "winter";
-  if (month === 3 || month === 4 || month === 5) return "spring";
-  if (month === 6 || month === 7 || month === 8) return "summer";
-  return "fall";
+  return NORTH_SEASONS[month - 1] ?? "fall";
+}
+
+export function diffDays(dateKeyA: string, dateKeyB: string): number {
+  const start = dateKeyA.split("-");
+  const end = dateKeyB.split("-");
+  const startUtc = Date.UTC(
+    Number(start[0]),
+    Number(start[1]) - 1,
+    Number(start[2]),
+  );
+  const endUtc = Date.UTC(Number(end[0]), Number(end[1]) - 1, Number(end[2]));
+  return Math.round((endUtc - startUtc) / 86_400_000);
 }

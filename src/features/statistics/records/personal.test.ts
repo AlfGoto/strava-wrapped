@@ -68,8 +68,41 @@ describe("computeRecords", () => {
     ].map((activity) => ({ activity, local: getLocalDateTime(activity) }));
     const running = computeRecords(timed).bySport[0];
     expect(running.longestDistance).toEqual({ activityId: "a", value: 0 });
-    expect(running.fastestAverageSpeed?.activityId).toBe("a");
+    expect(running.fastestAverageSpeed).toBeUndefined();
     expect(running.biggestElevationGain).toBeUndefined();
+  });
+
+  it("ignores GPS glitches and other-sport distance or speed records", () => {
+    const timed = [
+      makeActivity("glitch", "2024-02-01T07:00:00Z", "running", {
+        distanceMeters: 40,
+        movingTimeSeconds: 2,
+        averageSpeedMps: 40,
+      }),
+      makeActivity("real", "2024-02-02T07:00:00Z", "running", {
+        distanceMeters: 5000,
+        movingTimeSeconds: 1500,
+        averageSpeedMps: 3.3,
+      }),
+      makeActivity("misc", "2024-02-03T07:00:00Z", "other", {
+        distanceMeters: 99999,
+        movingTimeSeconds: 9000,
+        averageSpeedMps: 20,
+      }),
+    ].map((activity) => ({ activity, local: getLocalDateTime(activity) }));
+    const records = computeRecords(timed);
+    const running = records.bySport.find((row) => row.sportType === "running");
+    const other = records.bySport.find((row) => row.sportType === "other");
+    expect(running?.fastestAverageSpeed).toEqual({
+      activityId: "real",
+      value: 3.3,
+    });
+    expect(other?.longestDistance).toBeUndefined();
+    expect(other?.fastestAverageSpeed).toBeUndefined();
+    expect(other?.longestMovingTime).toEqual({
+      activityId: "misc",
+      value: 9000,
+    });
   });
 
   it("breaks equal records with the smaller activity id", () => {

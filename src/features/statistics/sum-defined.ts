@@ -1,3 +1,16 @@
+export function maxBy<T>(
+  items: Iterable<T>,
+  isBetter: (candidate: T, current: T) => boolean,
+): T | undefined {
+  let winner: T | undefined;
+  for (const item of items) {
+    if (winner === undefined || isBetter(item, winner)) {
+      winner = item;
+    }
+  }
+  return winner;
+}
+
 export function sumDefined(
   values: Iterable<number | undefined>,
 ): number | undefined {
@@ -15,18 +28,16 @@ export function sumDefined(
 export function maxDefinedRecord(
   items: { activityId: string; value: number | undefined }[],
 ): { activityId: string; value: number } | undefined {
-  let winner: { activityId: string; value: number } | undefined;
+  const defined: { activityId: string; value: number }[] = [];
   for (const item of items) {
-    if (item.value === undefined) {
-      continue;
-    }
-    if (
-      winner === undefined ||
-      item.value > winner.value ||
-      (item.value === winner.value && item.activityId < winner.activityId)
-    ) {
-      winner = { activityId: item.activityId, value: item.value };
+    if (item.value !== undefined) {
+      defined.push({ activityId: item.activityId, value: item.value });
     }
   }
-  return winner;
+  return maxBy(
+    defined,
+    (candidate, current) =>
+      candidate.value > current.value ||
+      (candidate.value === current.value && candidate.activityId < current.activityId),
+  );
 }

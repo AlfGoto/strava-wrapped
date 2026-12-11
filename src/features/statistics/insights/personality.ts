@@ -1,11 +1,15 @@
+import type { SportType } from "@/lib/schemas/activity";
 import type {
   AllTimeTotals,
   AthleteInsight,
   CalendarRhythm,
   ElevationComparisons,
 } from "@/lib/types/wrapped";
-import type { TimedActivity } from "../local-time";
-import { effectiveAverageSpeedMps } from "../records/personal";
+import { diffDays, type TimedActivity } from "../local-time";
+import {
+  effectiveAverageSpeedMps,
+  qualifiesForSpeedSample,
+} from "../records/personal";
 
 type InsightContext = {
   timed: TimedActivity[];
@@ -19,6 +23,27 @@ export function computeInsights(context: InsightContext): AthleteInsight[] {
     return [];
   }
 
+  if (context.timed.length < 10) {
+    return [
+      {
+        id: "getting-started",
+        title: "Just Getting Started",
+        description:
+          "Fewer than 10 activities in this archive. Personality profiles need more volume to stay honest.",
+        evidence: [
+          {
+            label: "Activities",
+            value: String(context.totals.activityCount),
+          },
+          {
+            label: "Active days",
+            value: String(context.totals.distinctActiveDays),
+          },
+        ],
+      },
+    ];
+  }
+
   const matched: AthleteInsight[] = [];
   const consistency = consistencyInsight(context);
   if (consistency) matched.push(consistency);
@@ -30,8 +55,8 @@ export function computeInsights(context: InsightContext): AthleteInsight[] {
   if (weekend) matched.push(weekend);
   const speed = speedInsight(context);
   if (speed) matched.push(speed);
-  const urban = urbanInsight(context);
-  if (urban) matched.push(urban);
+  const multiSport = multiSportInsight(context);
+  if (multiSport) matched.push(multiSport);
 
   if (matched.length === 0) {
     matched.push({
@@ -59,7 +84,7 @@ function consistencyInsight(context: InsightContext): AthleteInsight | undefined
   const spanDays = calendarSpanDays(context);
   const density =
     spanDays > 0 ? context.totals.distinctActiveDays / spanDays : 0;
-  const denseCalendar = spanDays >= 14 && density >= 0.4;
+  const denseCalendar = spanDays >= 28 && density >= 0.25;
   if (streak < 7 && !denseCalendar) {
     return undefined;
   }
@@ -84,23 +109,28 @@ function consistencyInsight(context: InsightContext): AthleteInsight | undefined
 function mountainInsight(context: InsightContext): AthleteInsight | undefined {
   const total = context.comparisons.totalElevationGainMeters;
   const average = context.comparisons.averageElevationGainMeters;
-  if (
-    (total === undefined || total < 10_000) &&
-    (average === undefined || average < 250)
-  ) {
+  const distanceKm =
+    context.totals.distanceMeters !== undefined && context.totals.distanceMeters > 0
+      ? context.totals.distanceMeters / 1000
+      : undefined;
+  const elevationPerKm =
+    total !== undefined && distanceKm !== undefined ? total / distanceKm : undefined;
+  const steepAverage = average !== undefined && average >= 250;
+  const steepPerKm = elevationPerKm !== undefined && elevationPerKm >= 15;
+  if (!steepAverage && !steepPerKm) {
     return undefined;
   }
   const evidence: AthleteInsight["evidence"] = [];
-  if (total !== undefined) {
-    evidence.push({
-      label: "Total elevation gain",
-      value: `${Math.round(total)} m`,
-    });
-  }
   if (average !== undefined) {
     evidence.push({
       label: "Average elevation gain",
-      value: `${Math.round(average)} m`,
+      value: `${Math.round(average)} m / activity`,
+    });
+  }
+  if (elevationPerKm !== undefined) {
+    evidence.push({
+      label: "Elevation per km",
+      value: `${Math.round(elevationPerKm)} m/km`,
     });
   }
   if (context.comparisons.biggestClimb) {
@@ -119,39 +149,42 @@ function mountainInsight(context: InsightContext): AthleteInsight | undefined {
 
 function enduranceInsight(context: InsightContext): AthleteInsight | undefined {
   let movingSamples = 0;
+  let activeMonths = 0;
   for (const item of context.timed) {
     if (item.activity.movingTimeSeconds !== undefined) {
       movingSamples += 1;
+    }
+  }
+  for (const month of context.calendar.monthlyDistribution) {
+    if (month.activityCount > 0) {
+      activeMonths += 1;
     }
   }
   const averageMoving =
     context.totals.movingTimeSeconds !== undefined && movingSamples > 0
       ? context.totals.movingTimeSeconds / movingSamples
       : undefined;
+  const kmPerActiveMonth =
+    context.totals.distanceMeters !== undefined && activeMonths > 0
+      ? context.totals.distanceMeters / 1000 / activeMonths
+      : undefined;
   const longAverage = averageMoving !== undefined && averageMoving >= 3600;
-  const longDistance =
-    context.totals.distanceMeters !== undefined &&
-    context.totals.distanceMeters >= 500_000;
-  if (!longAverage && !longDistance) {
+  const highMonthlyVolume =
+    kmPerActiveMonth !== undefined && kmPerActiveMonth >= 80;
+  if (!longAverage && !highMonthlyVolume) {
     return undefined;
   }
   const evidence: AthleteInsight["evidence"] = [];
-  if (context.totals.movingTimeSeconds !== undefined) {
-    evidence.push({
-      label: "Time moving",
-      value: `${Math.round(context.totals.movingTimeSeconds / 3600)} h`,
-    });
-  }
   if (averageMoving !== undefined) {
     evidence.push({
       label: "Average moving time",
       value: `${Math.round(averageMoving / 60)} min`,
     });
   }
-  if (context.totals.distanceMeters !== undefined) {
+  if (kmPerActiveMonth !== undefined) {
     evidence.push({
-      label: "Distance",
-      value: `${Math.round(context.totals.distanceMeters / 1000)} km`,
+      label: "Km per active month",
+      value: `${Math.round(kmPerActiveMonth)} km`,
     });
   }
   return {
@@ -189,62 +222,45 @@ function weekendInsight(context: InsightContext): AthleteInsight | undefined {
   };
 }
 
+function fastSpeedThreshold(sportType: SportType): number | undefined {
+  if (sportType === "cycling") {
+    return 8.33;
+  }
+  if (sportType === "running" || sportType === "walking" || sportType === "hiking") {
+    return 3.33;
+  }
+  return undefined;
+}
+
 function speedInsight(context: InsightContext): AthleteInsight | undefined {
-  let fastRuns = 0;
-  let fastRides = 0;
-  let topSpeed: { sport: string; activityId: string; mps: number } | undefined;
+  const fastBySport = new Map<SportType, number>();
   for (const item of context.timed) {
+    if (!qualifiesForSpeedSample(item.activity)) {
+      continue;
+    }
+    const threshold = fastSpeedThreshold(item.activity.sportType);
+    if (threshold === undefined) {
+      continue;
+    }
     const speed = effectiveAverageSpeedMps(
       item.activity.distanceMeters,
       item.activity.movingTimeSeconds,
       item.activity.averageSpeedMps,
     );
-    if (speed === undefined) {
+    if (speed === undefined || speed < threshold) {
       continue;
     }
-    if (
-      (item.activity.sportType === "running" ||
-        item.activity.sportType === "walking" ||
-        item.activity.sportType === "hiking") &&
-      speed >= 3.33
-    ) {
-      fastRuns += 1;
-    }
-    if (item.activity.sportType === "cycling" && speed >= 8.33) {
-      fastRides += 1;
-    }
-    if (
-      topSpeed === undefined ||
-      speed > topSpeed.mps ||
-      (speed === topSpeed.mps && item.activity.id < topSpeed.activityId)
-    ) {
-      topSpeed = {
-        sport: item.activity.sportType,
-        activityId: item.activity.id,
-        mps: speed,
-      };
-    }
+    const current = fastBySport.get(item.activity.sportType);
+    fastBySport.set(item.activity.sportType, current === undefined ? 1 : current + 1);
   }
-  if (fastRuns === 0 && fastRides === 0) {
+  if (fastBySport.size === 0) {
     return undefined;
   }
   const evidence: AthleteInsight["evidence"] = [];
-  if (fastRuns > 0) {
+  for (const [sportType, count] of fastBySport) {
     evidence.push({
-      label: "Fast run / walk / hike efforts",
-      value: String(fastRuns),
-    });
-  }
-  if (fastRides > 0) {
-    evidence.push({
-      label: "Fast rides",
-      value: String(fastRides),
-    });
-  }
-  if (topSpeed) {
-    evidence.push({
-      label: "Top average speed",
-      value: `${(topSpeed.mps * 3.6).toFixed(1)} km/h (${topSpeed.sport})`,
+      label: `Fast ${sportType} efforts`,
+      value: String(count),
     });
   }
   return {
@@ -255,13 +271,13 @@ function speedInsight(context: InsightContext): AthleteInsight | undefined {
   };
 }
 
-function urbanInsight(context: InsightContext): AthleteInsight | undefined {
+function multiSportInsight(context: InsightContext): AthleteInsight | undefined {
   if (context.totals.distinctSports < 3) {
     return undefined;
   }
   return {
-    id: "urban-explorer",
-    title: "The Urban Explorer",
+    id: "multi-sport-athlete",
+    title: "The Multi-Sport Athlete",
     description: "One body, many sports.",
     evidence: [
       {
@@ -282,17 +298,5 @@ function calendarSpanDays(context: InsightContext): number {
   if (!start || !end) {
     return 0;
   }
-  const startParts = start.split("-");
-  const endParts = end.split("-");
-  const startUtc = Date.UTC(
-    Number(startParts[0]),
-    Number(startParts[1]) - 1,
-    Number(startParts[2]),
-  );
-  const endUtc = Date.UTC(
-    Number(endParts[0]),
-    Number(endParts[1]) - 1,
-    Number(endParts[2]),
-  );
-  return Math.round((endUtc - startUtc) / 86_400_000) + 1;
+  return diffDays(start, end) + 1;
 }

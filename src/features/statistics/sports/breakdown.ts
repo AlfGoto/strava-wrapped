@@ -1,4 +1,4 @@
-import { SPORT_TYPES } from "@/lib/types/activity";
+import { SPORT_TYPES } from "@/lib/schemas/activity";
 import type { SportBreakdown } from "@/lib/types/wrapped";
 import type { TimedActivity } from "../local-time";
 import { sumDefined } from "../sum-defined";

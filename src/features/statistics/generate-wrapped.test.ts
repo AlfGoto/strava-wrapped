@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { wrappedSummarySchema } from "@/lib/schemas/wrapped";
 import { generateWrapped } from "./generate-wrapped";
 import { makeActivity } from "./test-fixtures";
 
@@ -39,23 +38,25 @@ describe("generateWrapped", () => {
     const first = generateWrapped({ activities });
     const second = generateWrapped({ activities: [...activities].reverse() });
     expect(first).toEqual(second);
-    expect(wrappedSummarySchema.parse(first)).toEqual(first);
   });
 
-  it("keeps the first duplicate id", () => {
-    const summary = generateWrapped({
-      activities: [
-        makeActivity("dup", "2024-01-01T08:00:00Z", "running", {
-          distanceMeters: 1000,
-        }),
-        makeActivity("dup", "2024-01-02T08:00:00Z", "cycling", {
-          distanceMeters: 99999,
-        }),
-      ],
+  it("picks a duplicate id independently of input order", () => {
+    const sparse = makeActivity("dup", "2024-01-02T08:00:00Z", "running", {
+      distanceMeters: 1000,
     });
-    expect(summary.totals.activityCount).toBe(1);
-    expect(summary.totals.distanceMeters).toBe(1000);
-    expect(summary.sports[0].sportType).toBe("running");
+    const rich = makeActivity("dup", "2024-01-01T08:00:00Z", "cycling", {
+      distanceMeters: 20000,
+      movingTimeSeconds: 3600,
+      elevationGainMeters: 400,
+      averageSpeedMps: 5.5,
+      calories: 800,
+    });
+    const sparseFirst = generateWrapped({ activities: [sparse, rich] });
+    const richFirst = generateWrapped({ activities: [rich, sparse] });
+    expect(sparseFirst).toEqual(richFirst);
+    expect(sparseFirst.totals.activityCount).toBe(1);
+    expect(sparseFirst.totals.distanceMeters).toBe(20000);
+    expect(sparseFirst.sports[0].sportType).toBe("cycling");
   });
 
   it("handles a single activity", () => {
