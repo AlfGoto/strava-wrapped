@@ -95,7 +95,9 @@ export function parseArchive(
   onProgress?.({ phase: "unzipping", percent: 2, current: 0, total: 1 });
   let unzipped: Record<string, Uint8Array>;
   try {
-    unzipped = unzipSync(bytes);
+    unzipped = unzipSync(bytes, {
+      filter: (file) => /(^|\/)(activities\.csv|activities\/)/i.test(file.name),
+    });
   } catch {
     throw new Error("This zip could not be opened. Use the Strava export archive.");
   }

@@ -9,53 +9,6 @@ export type ImportProgressEvent = {
   message: string;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isPhase(value: unknown): value is ImportPhase {
-  return (
-    value === "unzipping" ||
-    value === "parsing_csv" ||
-    value === "parsing_gps" ||
-    value === "computing_stats"
-  );
-}
-
-function isSummary(value: unknown): value is WrappedSummary {
-  return isRecord(value) && isRecord(value.totals) && Array.isArray(value.sports);
-}
-
-function readOutbound(value: unknown): ImportWorkerOutbound | undefined {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-  if (
-    value.type === "progress" &&
-    isPhase(value.phase) &&
-    typeof value.percent === "number" &&
-    typeof value.current === "number" &&
-    typeof value.total === "number" &&
-    typeof value.message === "string"
-  ) {
-    return {
-      type: "progress",
-      phase: value.phase,
-      percent: value.percent,
-      current: value.current,
-      total: value.total,
-      message: value.message,
-    };
-  }
-  if (value.type === "done" && isSummary(value.summary) && typeof value.warnings === "number") {
-    return { type: "done", summary: value.summary, warnings: value.warnings };
-  }
-  if (value.type === "error" && typeof value.message === "string") {
-    return { type: "error", message: value.message };
-  }
-  return undefined;
-}
-
 export function runImportWorker(
   bytes: ArrayBuffer,
   handlers: {
@@ -76,9 +29,9 @@ export function runImportWorker(
     worker.terminate();
   };
 
-  worker.addEventListener("message", (event: MessageEvent) => {
-    const message = readOutbound(event.data);
-    if (message === undefined || settled) {
+  worker.addEventListener("message", (event: MessageEvent<ImportWorkerOutbound>) => {
+    const message = event.data;
+    if (settled) {
       return;
     }
     if (message.type === "progress") {

@@ -96,6 +96,26 @@ describe("GPS tracks", () => {
     expect(points[0]?.timestamp).toBe("2023-11-14T22:13:20Z");
   });
 
+  it("reads GPX trackpoints with single-quoted attributes", () => {
+    const points = parseGpx(
+      `<gpx><trk><trkseg><trkpt lat='48.8566' lon='2.3522'></trkpt></trkseg></trk></gpx>`,
+    );
+    expect(points).toHaveLength(1);
+    expect(points[0]?.lat).toBeCloseTo(48.8566);
+    expect(points[0]?.lon).toBeCloseTo(2.3522);
+  });
+
+  it("treats a FIT header CRC of 0x0000 as not calculated", () => {
+    const fit = buildFit();
+    fit[12] = 0;
+    fit[13] = 0;
+    const dataEnd = 14 + new DataView(fit.buffer, fit.byteOffset, fit.byteLength).getUint32(4, true);
+    const fileCrc = fitCrc16(fit, 0, dataEnd);
+    fit[dataEnd] = fileCrc & 0xff;
+    fit[dataEnd + 1] = (fileCrc >> 8) & 0xff;
+    expect(parseFitTrack(fit)).toHaveLength(3);
+  });
+
   it("reads TCX trackpoints", () => {
     const points = parseTcx(tcx);
     expect(points).toHaveLength(2);

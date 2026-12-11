@@ -6,7 +6,7 @@ import { parseFitTrack } from "./fit";
 const TRACK_EPSILON_METERS = 15;
 
 function attr(tag: string, name: string): string | undefined {
-  const match = new RegExp(String.raw`\b${name}\s*=\s*"([^"]*)"`, "i").exec(tag);
+  const match = new RegExp(String.raw`\b${name}\s*=\s*["']([^"']*)["']`, "i").exec(tag);
   const value = match?.[1]?.trim();
   return value === undefined || value === "" ? undefined : value;
 }

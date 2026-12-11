@@ -51,4 +51,16 @@ describe("parseArchive", () => {
     const bytes = zipSync({ "readme.txt": strToU8("hi") });
     expect(() => parseArchive(bytes)).toThrow(/activities\.csv/);
   });
+
+  it("skips media files while unzipping", () => {
+    const bytes = zipSync({
+      "activities.csv": strToU8(csv),
+      "activities/100.gpx": strToU8(gpx),
+      "activities/bad.gpx": strToU8("not a gpx file"),
+      "media/video.mp4": strToU8("this payload must not be inflated into memory"),
+    });
+    const result = parseArchive(bytes);
+    expect(result.warnings).toBe(1);
+    expect(result.summary.totals.activityCount).toBe(2);
+  });
 });

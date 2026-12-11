@@ -1,29 +1,9 @@
 import { parseArchive } from "@/features/importer/parse-archive";
 import { phaseMessage, type ImportWorkerOutbound } from "@/features/importer/protocol";
 
-function isStart(value: unknown): value is { type: "start"; bytes: ArrayBuffer } {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  if (!("type" in value) || !("bytes" in value)) {
-    return false;
-  }
-  return value.type === "start" && value.bytes instanceof ArrayBuffer;
-}
-
-addEventListener("message", (event: MessageEvent) => {
-  const data: unknown = event.data;
-  if (!isStart(data)) {
-    const failure: ImportWorkerOutbound = {
-      type: "error",
-      message: "Import worker received an unexpected message.",
-    };
-    postMessage(failure);
-    return;
-  }
-
+addEventListener("message", (event: MessageEvent<{ type: "start"; bytes: ArrayBuffer }>) => {
   try {
-    const result = parseArchive(new Uint8Array(data.bytes), (progress) => {
+    const result = parseArchive(new Uint8Array(event.data.bytes), (progress) => {
       const update: ImportWorkerOutbound = {
         type: "progress",
         phase: progress.phase,

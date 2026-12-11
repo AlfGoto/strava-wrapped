@@ -26,23 +26,19 @@ export default function ImportPage() {
   const beginProcessing = useImportStore((state) => state.beginProcessing);
   const reportProgress = useImportStore((state) => state.reportProgress);
   const fail = useImportStore((state) => state.fail);
-  const runId = useRef(0);
   const cancelRef = useRef<(() => void) | null>(null);
-  const starting = useRef(false);
 
   useEffect(() => {
     return () => {
-      runId.current += 1;
       cancelRef.current?.();
       cancelRef.current = null;
+      reset();
     };
-  }, []);
+  }, [reset]);
 
   const stopRun = () => {
-    runId.current += 1;
     cancelRef.current?.();
     cancelRef.current = null;
-    starting.current = false;
   };
 
   const selectArchive = (next: File) => {
@@ -72,52 +68,34 @@ export default function ImportPage() {
 
   const onGenerate = () => {
     const state = useImportStore.getState();
-    if (starting.current || state.status !== "selected") {
+    if (state.status !== "selected") {
       return;
     }
-    starting.current = true;
-    const archive = state.file;
-    const id = runId.current + 1;
-    runId.current = id;
-    void archive.arrayBuffer().then(
+    void state.file.arrayBuffer().then(
       (bytes) => {
-        if (runId.current !== id || useImportStore.getState().status !== "selected") {
-          starting.current = false;
+        if (useImportStore.getState().status !== "selected") {
           return;
         }
         beginProcessing();
-        const run = runImportWorker(bytes, {
-          onProgress: (progress) => {
-            if (runId.current !== id) {
-              return;
-            }
-            reportProgress(progress);
-          },
+        cancelRef.current = runImportWorker(bytes, {
+          onProgress: reportProgress,
           onDone: (result) => {
             cancelRef.current = null;
-            starting.current = false;
-            if (runId.current !== id) {
-              return;
-            }
             useWrappedStore.getState().setSummary(result.summary);
+            reset();
             router.push("/wrapped");
           },
           onError: (errorMessage) => {
             cancelRef.current = null;
-            starting.current = false;
-            if (runId.current !== id) {
-              return;
-            }
             fail(errorMessage);
           },
-        });
-        cancelRef.current = run.cancel;
+        }).cancel;
       },
       () => {
-        starting.current = false;
-        if (runId.current === id) {
-          fail("This zip could not be read.");
+        if (useImportStore.getState().status !== "selected") {
+          return;
         }
+        fail("This zip could not be read.");
       },
     );
   };

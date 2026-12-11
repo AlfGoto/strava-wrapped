@@ -104,8 +104,11 @@ export function parseFitTrack(bytes: Uint8Array): GpsPoint[] {
   if (dataEnd > bytes.length) {
     throw new Error("Unreadable FIT file");
   }
-  if (headerSize >= 14 && fitCrc16(bytes, 0, 12) !== view.getUint16(12, true)) {
-    throw new Error("Unreadable FIT file");
+  if (headerSize >= 14) {
+    const headerCrc = view.getUint16(12, true);
+    if (headerCrc !== 0 && fitCrc16(bytes, 0, 12) !== headerCrc) {
+      throw new Error("Unreadable FIT file");
+    }
   }
   if (bytes.length >= dataEnd + 2 && fitCrc16(bytes, 0, dataEnd) !== view.getUint16(dataEnd, true)) {
     throw new Error("Unreadable FIT file");
