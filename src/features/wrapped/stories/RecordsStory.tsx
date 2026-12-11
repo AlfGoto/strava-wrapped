@@ -11,10 +11,26 @@ import {
 } from "@/features/wrapped/format";
 import type { SportRecords, WrappedSummary } from "@/lib/types/wrapped";
 
+const MAX_VISIBLE_SPORT_RECORDS = 4;
+
+function sportRecordWindow<T>(sports: readonly T[]): {
+  shown: readonly T[];
+  hiddenCount: number;
+} {
+  if (sports.length <= MAX_VISIBLE_SPORT_RECORDS) {
+    return { shown: sports, hiddenCount: 0 };
+  }
+  return {
+    shown: sports.slice(0, MAX_VISIBLE_SPORT_RECORDS),
+    hiddenCount: sports.length - MAX_VISIBLE_SPORT_RECORDS,
+  };
+}
+
 export function RecordsStory({ summary }: { summary: WrappedSummary }) {
   const records = summary.records;
   const busiestDay = records.mostActiveDay;
   const biggestMonth = records.biggestMonth;
+  const sports = sportRecordWindow(records.bySport);
 
   return (
     <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-4 sm:px-8 sm:pb-10 sm:pt-4">
@@ -66,11 +82,11 @@ export function RecordsStory({ summary }: { summary: WrappedSummary }) {
           }
         />
       </div>
-      <ul className="min-h-0 flex-1 overflow-hidden rounded-[1.75rem] border border-line bg-surface/75">
-        {records.bySport.length === 0 ? (
+      <ul className="rounded-[1.75rem] border border-line bg-surface/75">
+        {sports.shown.length === 0 ? (
           <li className="px-4 py-3 text-sm text-muted">No sport records yet.</li>
         ) : (
-          records.bySport.map((sport) => (
+          sports.shown.map((sport) => (
             <li
               key={sport.sportType}
               className="border-b border-line/80 px-4 py-2 last:border-b-0"
@@ -82,6 +98,11 @@ export function RecordsStory({ summary }: { summary: WrappedSummary }) {
             </li>
           ))
         )}
+        {sports.hiddenCount > 0 ? (
+          <li className="px-4 py-2 text-xs font-semibold text-muted">
+            +{formatCount(sports.hiddenCount)} more
+          </li>
+        ) : null}
       </ul>
     </article>
   );

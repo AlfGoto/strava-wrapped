@@ -29,7 +29,7 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
   const hasSignature = route !== undefined && route.passCount >= 2;
 
   return (
-    <article className="flex h-full min-h-0 flex-col gap-2 overflow-hidden px-4 pb-3 pt-2 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
+    <article className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-5 pb-5 pt-3 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-4">
       <div className="shrink-0">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-magenta">
           {hasSignature ? "Signature route" : "Favorite place"}
@@ -72,7 +72,7 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
           </div>
           <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
             <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
-              Favorite spot
+              Hotspot
             </dt>
             <dd className="truncate text-lg font-extrabold leading-none text-magenta">
               {pluralize(place.passCount, "pass", "passes")}
@@ -83,7 +83,7 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
         <dl className="grid shrink-0 grid-cols-1 gap-2">
           <div className="min-w-0 rounded-2xl border border-line bg-surface/70 px-2.5 py-2">
             <dt className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-muted">
-              Favorite spot
+              Hotspot
             </dt>
             <dd className="truncate text-lg font-extrabold leading-none text-magenta">
               {pluralize(place.passCount, "pass", "passes")}
