@@ -11,12 +11,19 @@ import {
 
 const REGION_LINK_KM = 40;
 
-export type GeographyRegion = {
+type CardinalHeading = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW";
+
+type RegionCore = {
   id: string;
   bounds: GeoBounds;
   center: LatLon;
   activityCount: number;
   activityIds: string[];
+};
+
+export type GeographyRegion = RegionCore & {
+  distanceFromHomeKm: number;
+  heading: CardinalHeading;
 };
 
 export type FarthestActivity = {
@@ -41,7 +48,7 @@ type Member = {
   points: LatLon[];
 };
 
-function compareRegions(left: GeographyRegion, right: GeographyRegion): number {
+function compareRegions(left: RegionCore, right: RegionCore): number {
   if (left.activityCount !== right.activityCount) {
     return right.activityCount - left.activityCount;
   }
@@ -53,7 +60,32 @@ function compareRegions(left: GeographyRegion, right: GeographyRegion): number {
   return compareText(left.id, right.id);
 }
 
-function toRegion(members: readonly Member[]): GeographyRegion | undefined {
+function headingFrom(home: LatLon, center: LatLon): CardinalHeading {
+  const lat = center.lat - home.lat;
+  const lon = center.lon - home.lon;
+  const absLat = Math.abs(lat);
+  const absLon = Math.abs(lon);
+  if (absLat >= absLon * 2) {
+    return lat >= 0 ? "N" : "S";
+  }
+  if (absLon >= absLat * 2) {
+    return lon >= 0 ? "E" : "W";
+  }
+  if (lat >= 0) {
+    return lon >= 0 ? "NE" : "NW";
+  }
+  return lon >= 0 ? "SE" : "SW";
+}
+
+function withHomeMetrics(region: RegionCore, home: LatLon): GeographyRegion {
+  return {
+    ...region,
+    distanceFromHomeKm: haversineKm(home, region.center),
+    heading: headingFrom(home, region.center),
+  };
+}
+
+function toRegion(members: readonly Member[]): RegionCore | undefined {
   const activityIds = members.map((member) => member.activityId).sort(compareText);
   const id = activityIds[0];
   const points = members.flatMap((member) => member.points);
@@ -102,7 +134,7 @@ export function clusterActivities(
     return haversineKm(memberLeft.centroid, memberRight.centroid) <= REGION_LINK_KM;
   });
 
-  const regions: GeographyRegion[] = [];
+  const regions: RegionCore[] = [];
   for (const group of groups) {
     const grouped: Member[] = [];
     for (const index of group) {
@@ -139,8 +171,8 @@ export function clusterActivities(
   }
 
   return {
-    home,
-    regions: regions.slice(1),
+    home: withHomeMetrics(home, home.center),
+    regions: regions.slice(1).map((region) => withHomeMetrics(region, home.center)),
     farthestActivity,
   };
 }

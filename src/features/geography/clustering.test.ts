@@ -39,6 +39,14 @@ describe("clusterActivities", () => {
     expect(clustered.regions.map((region) => region.activityCount)).toEqual([2, 1]);
     expect(clustered.regions[0]?.activityIds).toEqual(["cham-a", "cham-b"]);
     expect(clustered.regions[1]?.activityIds).toEqual(["bcn-a"]);
+    expect(clustered.home.distanceFromHomeKm).toBe(0);
+    expect(clustered.home.heading).toBe("N");
+    expect(clustered.regions[0]?.heading).toBe("SE");
+    expect(clustered.regions[1]?.heading).toBe("S");
+    expect(clustered.regions[0]?.distanceFromHomeKm).toBeGreaterThan(400);
+    expect(clustered.regions[0]?.distanceFromHomeKm).toBeLessThan(550);
+    expect(clustered.regions[1]?.distanceFromHomeKm).toBeGreaterThan(700);
+    expect(clustered.regions[1]?.distanceFromHomeKm).toBeLessThan(950);
     expect(clustered.farthestActivity.activityId).toBe("bcn-a");
     expect(clustered.farthestActivity.distanceKm).toBeGreaterThan(700);
     expect(clustered.farthestActivity.distanceKm).toBeLessThan(950);

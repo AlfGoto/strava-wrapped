@@ -49,7 +49,7 @@ export function SignatureRouteStory({ summary }: { summary: WrappedSummary }) {
         <StoryMap
           tracks={tracks}
           bounds={geography.home.bounds}
-          marker={{ lat: place.lat, lon: place.lon }}
+          marker={geography.favoritePlace}
         />
       </div>
       {hasSignature && route !== undefined ? (

@@ -2,7 +2,7 @@
 
 import { useReducedMotion } from "framer-motion";
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { ErrorEvent as MapErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { GeoBounds, LatLon } from "@/features/geography";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -231,14 +231,22 @@ export function StoryMap({
           mapRef.current = undefined;
           map.remove();
         };
-        map.once("error", () => {
+        const onError = (event: MapErrorEvent) => {
+          if ("sourceId" in event || "tile" in event) {
+            return;
+          }
           failed = true;
+          map.off("error", onError);
           mapRef.current = undefined;
+          map.remove();
+          removeMap = undefined;
           if (!cancelled) {
             frame.dataset.mapState = "fallback";
           }
-        });
+        };
+        map.on("error", onError);
         map.on("load", () => {
+          map.off("error", onError);
           if (cancelled || failed) {
             return;
           }
